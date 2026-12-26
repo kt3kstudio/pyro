@@ -132,6 +132,13 @@ button:disabled{color:#85808a;cursor:default}
 .rock{z-index:2;padding:calc(var(--s)*.06);pointer-events:none}
 .rock svg{width:100%;height:100%;display:block;overflow:visible}
 .tile svg{width:100%;height:100%;display:block;pointer-events:none;overflow:visible}
+.tile.held{transition:none;z-index:3}
+/* 重ねたらできる元素の予告 */
+.omen{position:absolute;z-index:4;left:calc(var(--s)*.26);top:calc(var(--s)*.26);width:calc(var(--s)*.48);height:calc(var(--s)*.48);pointer-events:none}
+.omen svg{display:block;width:100%;height:100%;overflow:visible;opacity:.72;filter:drop-shadow(0 0 3px #0d0a14) drop-shadow(0 0 3px #0d0a14);transition:opacity .15s,scale .15s;animation:omen .16s .05s backwards}
+.omen.on svg{opacity:1;scale:1.55}
+.omen.off svg{opacity:0}
+@keyframes omen{from{opacity:0;scale:.5}}
 .tile:focus-visible{outline-offset:-6px}
 .tile.sel::before,.tile.hint::before{content:"";position:absolute;inset:8%;border-radius:50%;border:3px solid var(--lit);box-shadow:0 0 12px #ffcf60}
 .tile.hint::before{border-style:dashed}

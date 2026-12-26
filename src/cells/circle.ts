@@ -1,6 +1,6 @@
 // 錬成陣と盤面。元素を動かして合成する
 import type { Context } from '@kt3k/cell';
-import { COLOR, ROCK, label, sprite } from '../elements.ts';
+import { COLOR, NOTHING, ROCK, label, sprite } from '../elements.ts';
 import { game, hinted, lost, merge, refuse as explain, values } from '../game.ts';
 import { say } from '../i18n.ts';
 import * as L from '../logic.ts';
@@ -78,6 +78,30 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
     e.classList.add('lit');
   }
 
+  // i を隣に重ねたらできる元素を、相手の外側に小さく見せる。合成できない相手には出さない
+  let shown = -1;
+  function foresee(i: number) {
+    const g = game.get()!, a = i < 0 || g.won || g.stuck || showing.get() ? null : g.board[i];
+    shown = a ? i : -1;
+    board.querySelectorAll('.omen').forEach(e => e.remove());
+    if (!a || !can(a.v)) return;
+    for (const [dx, dy] of Object.values(ARROWS) as [number, number][]) {
+      const j = dir(i, dx, dy), r = outcome(i, j);
+      if (r < 0) continue;
+      const e = document.createElement('div');
+      e.className = 'omen'; e.dataset.j = j + ''; e.dataset.v = r + '';
+      e.style.transform = `${pos(j)} translate(${dx * size * .36}px,${dy * size * .36}px)`;
+      e.innerHTML = r ? sprite(r) : NOTHING;
+      board.append(e);
+    }
+  }
+  const can = (v: number) => v > 0 && v < L.ROCK;
+  // できる元素。0 = 消える、-1 = 合成できない
+  function outcome(i: number, j: number) {
+    const ps = game.get()!.board, a = ps[i], b = ps[j];
+    return a && b && can(a.v) && can(b.v) ? L.merge(a.v, b.v) : -1;
+  }
+
   function draw() {
     const live = new Set<number>();
     let fell = false;
@@ -110,6 +134,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
       els.delete(id); e.classList.add('gone'); e.disabled = true; setTimeout(() => e.remove(), 300);
     }
     if (fell) play('fall');
+    foresee(sel);
   }
 
   function refuse(i: number, why: Parameters<typeof explain>[0]) {
@@ -140,30 +165,49 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
   }
 
   // スワイプ、タップ2回、矢印キーのどれでも操作できる
-  let drag: { i: number; x: number; y: number; id: number } | null = null, swiped = false;
+  // 引いた元素は指についてくる。離したときに決まるので、元へ戻せばやめられる
+  let drag: { i: number; x: number; y: number; id: number; e: HTMLElement; to: number | null } | null = null, swiped = false;
   const dir = (i: number, dx: number, dy: number) => {
     const x = i % w + dx, y = Math.floor(i / w) + dy;
     return x < 0 || y < 0 || x >= w || y >= h ? -1 : y * w + x;
   };
   on('pointerdown', e => {
+    if (drag) return;
     const t = tileAt(e);
     swiped = false;
-    drag = t && { i: +t.dataset.i!, x: e.clientX, y: e.clientY, id: e.pointerId };
+    if (!t || game.get()!.won || showing.get()) return;
+    drag = { i: +t.dataset.i!, x: e.clientX, y: e.clientY, id: e.pointerId, e: t, to: null };
+    if (sel < 0) foresee(drag.i);                          // 選んだ元素があるときは、2回目のタップかもしれないので待つ
   });
   const follow = (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (Math.hypot(dx, dy) < size * .3) return;
-    const { i } = drag; drag = null; swiped = true;
-    tryMerge(i, Math.abs(dx) > Math.abs(dy) ? dir(i, Math.sign(dx), 0) : dir(i, 0, Math.sign(dy)));
+    const { i, e: tile } = drag, far = Math.hypot(dx, dy);
+    if (far < 6 && !tile.classList.contains('held')) return;
+    const [x, y] = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)], j = dir(i, x, y), ok = outcome(i, j) >= 0;
+    const near = Math.min(Math.abs(x ? dx : dy), size * (ok ? .55 : .14));   // 重ねられない向きへは、少ししか動かない
+    tile.classList.add('held');
+    tile.style.transform = `${pos(i)} translate(${x * near}px,${y * near}px)`;
+    if (shown !== i) foresee(i);
+    drag.to = far < size * .3 ? null : j;
+    if (drag.to !== null) swiped = true;
+    for (const o of board.querySelectorAll<HTMLElement>('.omen')) { o.classList.toggle('on', +o.dataset.j! === drag.to); o.classList.toggle('off', ok && drag.to !== null && +o.dataset.j! !== j); }
   };
-  const release = () => { drag = null; };
+  const release = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { i, e: tile, to } = drag;
+    drag = null;
+    tile.classList.remove('held');
+    if (e.type === 'pointerup' && to !== null) return tryMerge(i, to);
+    tile.style.transform = pos(i);
+    foresee(sel);
+  };
   // 指が部品の外へ出ても追えるように window で受ける
   addEventListener('pointermove', follow);
-  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, release);
+  for (const n of ['pointerup', 'pointercancel'] as const) addEventListener(n, release);
   onUnmount(() => {
     removeEventListener('pointermove', follow);
-    for (const n of ['pointerup', 'pointercancel']) removeEventListener(n, release);
+    for (const n of ['pointerup', 'pointercancel'] as const) removeEventListener(n, release);
   });
   on('click', e => {
     const t = tileAt(e);
@@ -190,7 +234,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
   subscribe(game, g => {
     if (!g) return;
     if (g.run !== run) {
-      run = g.run; sel = -1;
+      run = g.run; sel = -1; drag = null;
       w = g.stage.w; h = g.stage.cells.length / w;
       els.clear(); board.innerHTML = '';
       layout();

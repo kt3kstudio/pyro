@@ -63,6 +63,8 @@ const stem = 'M-38 20C-28 30-20 14-26 2S-22-28-6-31 20-38 34-24M38-14C26-16 34 4
 const bine = (d: string) => `<path d="${d}" fill="#5f9a4c" stroke="#10200f" stroke-width="1.6"/>`;
 const VINES = `<g class="vine" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${stem}" stroke="#10200f" stroke-width="8"/><path d="${stem}" stroke="#4d7a3c" stroke-width="4.6"/><path d="${stem}" stroke="#93bf6a" stroke-width="1.2" stroke-dasharray="7 6"/>
 ${[[-27, 2, -60], [-8, -31, 20], [16, -34, -20], [29, 12, 70], [6, 32, 200], [-20, 31, 150], [33, -18, 60], [-33, 24, 240]].map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a})">${bine('M0 0C-9-3-10-12 0-18 10-12 9-3 0 0Z')}<path d="M0-2V-13" stroke="#c4df93" stroke-width="1"/></g>`).join('')}</g>`;
+// 両方消えるときの予告。光だけが残る
+export const NOTHING = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="40" fill="#17131f" stroke="#e9e2ff" stroke-width="4" stroke-dasharray="9 8"/><path d="M0-24L5-5 24 0 5 5 0 24-5 5-24 0-5-5Z" fill="#e9e2ff"/></svg>';
 export function sprite(v: number): string {
   const f = L.fam(v);
   return `<svg viewBox="-40 -40 80 80" aria-hidden="true">${STONES[f]}<text y="12.5" text-anchor="middle" style="font-variant-numeric:lining-nums" font-family="'Grenze Gotisch',serif" font-weight="700" font-size="42" fill="${COLOR[f]}">${L.num(v)}</text>${L.tied(v) ? VINES : ''}</svg>`;
