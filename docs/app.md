@@ -40,7 +40,7 @@ cd app/ios && xcodegen generate && open Pyro.xcodeproj         # Mac と Xcode
 | --- | --- | --- |
 | `ios release` | 署名して App Store Connect に上げる。TestFlight に出る | `ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_P8`、`APPLE_TEAM_ID` |
 | `android release` | 署名した `Pyro.aab` を成果物に残す。Play Console から手で上げる | `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` |
-| `store images` | `store/` の画像を、App Store と Google Play の掲載情報に登録する | iOS は上の `ASC_*` の3つ、Android は `PLAY_SERVICE_ACCOUNT_JSON` |
+| `store images` | `store/` の画像を、App Store と Google Play の掲載情報に登録する | iOS は上の `ASC_*` の3つ。Android は不要 |
 
 - iOS は、先に Apple Developer の Identifiers に ID を登録し、App Store Connect でアプリを作っておく。API キーの権限は Admin
 - Android のアップロード鍵は `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000` で一度だけ作る。リポジトリには入れない
@@ -65,9 +65,7 @@ cd app/ios && xcodegen generate && open Pyro.xcodeproj         # Mac と Xcode
 - **Android**: 先に Play Console でアプリを作り、`android release` の `Pyro.aab` を一度手で上げ(内部テストでよい)、掲載情報に日本語(ja-JP)と英語(en-US)を足しておく
 - 公開後の Android では、登録した画像がそのまま Google の審査に回り、通ると公開される。止めておきたいときは、Play Console の「公開の管理」を有効にする
 
-`PLAY_SERVICE_ACCOUNT_JSON` の作り方:
+Android は鍵を使わない。[kt3kstudio/iac](https://github.com/kt3kstudio/iac) が作ったサービスアカウント `play-pyro@kt3kstudio-apps.iam.gserviceaccount.com` を、main で動くワークフローだけが借りられる。Play Console で一度だけ、「ユーザーと権限」からこのメールアドレスを招待し、「アプリの権限」で Pyro に次を付ける。
 
-1. Google Cloud でプロジェクトを作り、Google Play Android Developer API を有効にする
-2. 「IAM と管理」→「サービス アカウント」で1つ作り、「鍵」から JSON の鍵を作ってダウンロードする。Google Cloud での役割は付けなくてよい
-3. Play Console の「ユーザーと権限」で、そのサービス アカウントのメールアドレスを招待し、Pyro に対して、ストアでの表示を管理する権限を付ける
-4. JSON の中身を、そのまま Secrets の `PLAY_SERVICE_ACCOUNT_JSON` に入れる。リポジトリには入れない
+- アプリ情報の閲覧
+- ストアの掲載情報の編集

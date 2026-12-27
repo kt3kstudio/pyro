@@ -70,7 +70,7 @@ lane :android_images do
       FileUtils.cp(File.join(STORE, "feature-1024x500.png"), File.join(images, "featureGraphic.png"))
       FileUtils.cp(File.join(STORE, "icon-512.png"), File.join(images, "icon.png"))
     end
-    settings = { package_name: APP, json_key_data: ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON"), metadata_path: dir, sync_image_upload: true }
+    settings = { package_name: APP, json_key: ENV.fetch("GOOGLE_APPLICATION_CREDENTIALS"), metadata_path: dir, sync_image_upload: true }
     settings[:root_url] = ENV["PLAY_ROOT_URL"] if ENV["PLAY_ROOT_URL"]
     Supply.config = FastlaneCore::Configuration.create(Supply::Options.available_options, settings)
     PlayImages.new.run(PLAY.values)
