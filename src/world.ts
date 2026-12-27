@@ -202,7 +202,7 @@ export const PLACES: { name: string; sky: string[]; art: () => string; alive: ()
 ];
 
 // 火の鳥が落とした羽根。[横, 縦, 傾き]
-const TRAIL = [[[252, 214, 40], [190, 300, -30], [70, 622, 80]], [[276, 520, -20], [184, 296, 60], [40, 196, 80]], [[298, 330, 30], [52, 300, 75], [214, 500, -40]], [[60, 688, 60], [160, 300, -30], [236, 356, 20]], [[58, 796, 50], [252, 212, -25], [100, 176, 70]]];
+const TRAIL = [[[252, 214, 40], [190, 300, -30], [70, 622, 80]], [[276, 520, -20], [184, 296, 60], [40, 196, 80]], [[298, 330, 30], [52, 300, 75], [214, 500, -40]], [[60, 688, 60], [160, 300, -30], [236, 356, 20]], [[94, 830, 70], [252, 212, -25], [100, 176, 70]]];
 const moving = (x: number, y: number, s: number, art: string, how: string, late = 0) => `<svg class="alive ${how}" viewBox="-130 -130 260 260" style="left:${x / 4}%;top:${y + UP}px;width:${260 * s}px;height:${260 * s}px;margin:${-130 * s}px;animation-delay:${-late}s">${art}</svg>`;
 const cache: string[] = [];
 const layer = (cls: string, top: number, height: number, style: string, inner = '') => `<div class="${cls}" style="top:${top}px;height:${height}px;${style}">${inner}</div>`;

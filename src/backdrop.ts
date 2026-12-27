@@ -15,12 +15,34 @@ function pines(f: string, n: number, low: number, high: number): string {
   }).join(''), f);
 }
 const hills = (f: string, y: number, rise: number, waves: number) => { const p = rnd(0, 6); return flat(curve([[-20, 660], ...range(12, (k): P => { const x = -20 + k * 39; return [x, y - rise * edge(x) ** 1.5 + Math.sin(k * waves + p) * 9]; }), [430, 660]], false, 1) + 'Z', f); };
+// 高さの違う峰に同じ稜線を刻み、谷の側に雪明かりを当てる
 function crags(f: string, snow: string, n: number, low: number, high: number): string {
   return range(n, k => {
-    const x = (k + .5) / n * (W + 80) - 40 + rnd(-10, 10), h = low + (high - low) * edge(x) ** 1.4 + rnd(-14, 18), t = 580 - h, w = h * .62 + 18, j = rnd(-6, 6);
-    return flat(seg([[x - w, 660], [x - w * .42, t + h * .45], [x - w * .22, t + h * .3], [x + j, t], [x + w * .26, t + h * .34], [x + w * .5, t + h * .5], [x + w, 660]], true, 3), f)
-      + flat(seg([[x - w * .2, t + h * .26], [x + j, t], [x + w * .23, t + h * .3], [x + w * .1, t + h * .22], [x + w * .02, t + h * .33], [x - w * .08, t + h * .2]], true, 1), snow, .55);
+    const x = (k + .5) / n * (W + 80) - 40 + rnd(-10, 10), h = low + (high - low) * edge(x) ** 1.4 + rnd(-14, 18);
+    const w = h * (.54 + .08 * (k % 3)) + 18, foot = 100 + 8000 / h, peak = x + rnd(-6, 6);
+    // 山頂を原点にし、奥の山まで隙間なく裾を延ばす
+    const ridge = seg([[-100, foot], [-45, 46], [-24, 32], [0, 0], [25, 34], [46, 49], [100, foot]], true, 1.5);
+    const cap = seg([[-22, 30], [0, 0], [22, 30], [10, 24], [6, 40], [-6, 21]], true, .8);
+    return `<g transform="translate(${peak.toFixed(1)} ${(580 - h).toFixed(1)}) scale(${((x < W / 2 ? 1 : -1) * w / 100).toFixed(2)} ${(h / 100).toFixed(2)})">`
+      + flat(ridge, f)
+      + flat('M0 0L25 34 46 49 64 81 39 63 43 76 22 53 25 71 8 49 12 44-4 32Z', snow, .25)
+      + flat('M-44 47L-24 32-17 24-19 40-32 48-36 59-50 68ZM-15 55L-3 32 7 46 1 43-12 68Z', '#11132d', .42)
+      + flat(cap, snow, .75)
+      + flat('M0 1L22 29 14 24 11 21 6 39 2 23 5 25ZM24 34L44 49 53 66 31 44 35 52ZM-23 32L-32 42-31 39-44 46Z', '#e3e4f3', .55)
+      + ink('M-2 34L-15 53M-10 38L-28 57M-12 35L-20 44M-28 49L-44 69M-24 48L-37 66M17 31L19 44 26 54M23 40L27 47M25 39L30 45M8 56L6 64 17 76', .9, '#131328', .54)
+      + '</g>';
   }).join('');
+}
+// 谷底の霞を挟み、手前の林は人物よりも暗い影にする
+function snowValley(): string {
+  return crags('#453f63', '#c9c3dc', 7, 40, 230)
+    + flat('M0 476Q119 540 210 527T390 472V640H0Z', 'url(#curtain)', .56)
+    + crags('#322d4c', '#9d97b8', 6, 20, 120)
+    + flat('M0 558Q44 548 138 574T390 550V640H0Z', '#252541')
+    + range(26, k => {
+      const x = k * 16 - 5, y = 596 - 25 * edge(x), s = (.35 + edge(x)) * (.36 + k * 17 % 13 / 25);
+      return put(x, y, s, flat('M0-44L-6-27-3-28-10-16-6-18-14-4-2-8-2 2H2V-8L14-4 6-19 10-16 3-28 6-27Z', '#252541'));
+    }).join('');
 }
 const row = (arts: (() => string)[], f: string, y: number, n: number, k: number) => range(n, i => { const x = (i + .5) / n * W + rnd(-8, 8); return put(x, y - 34 * edge(x) ** 2, k * (1 + .35 * edge(x)), shade(pick(arts)(), f), rnd() < .5); }).join('');
 
@@ -55,7 +77,7 @@ const VIEWS: View[] = [
   { sky: ['#100e2c', '#382e68', '#ce7361'], mote: 'lantern', figure: [[[-12, 12], [-9, -8], [0, -16], [9, -8], [12, 12], [-12, 12]], [[0, -16], [0, -22]], [[0, 12], [0, 18]]], art: () =>
     put(rnd(20, 34), 560, .82, shade(A.belfry, '#2d2f5c')) + put(rnd(360, 372), 566, .72, shade(A.belfry, '#2d2f5c')) + row([() => A.house(), () => A.cityHall, () => A.gate], '#2d2f5c', 578, 8, .95) + lamps(16, () => { const x = rnd(0, W); return [x, 562 - 60 * edge(x) ** 2 + rnd(-16, 10)]; })
     + row([() => A.house(), () => A.inn(C.red)], '#25264c', 606, 7, .9) + lamps(14, () => { const x = rnd(0, W); return [x, 590 - 34 * edge(x) ** 2 + rnd(-10, 8)]; }) },
-  { sky: ['#12142f', '#273359', '#987eaa'], mote: 'snow', figure: [[[0, -20], [0, 18]], [[-9, 8], [9, 8]], [[-3, 18], [3, 18]]], art: () => crags('#453f63', '#c9c3dc', 7, 40, 230) + crags('#322d4c', '#9d97b8', 6, 20, 120) },
+  { sky: ['#12142f', '#273359', '#987eaa'], mote: 'snow', figure: [[[0, -20], [0, 18]], [[-9, 8], [9, 8]], [[-3, 18], [3, 18]]], art: snowValley },
   { sky: ['#100c2c', '#302067', '#9b72de'], mote: 'glitter', figure: [[[-15, 10], [-17, -10], [-7, 0], [0, -14], [7, 0], [17, -10], [15, 10], [-15, 10]]], art: () => {
     const bank = (f: string, n: number, y: number, up: number) => flat(range(n, k => { const x = k / (n - 1) * W; return puff(x, y - up * edge(x) ** 1.7 + rnd(-6, 6), rnd(38, 54), rnd(24, 34), 9); }).join('') + `M-20 ${y}H410V680H-20Z`, f);
     return ink([214, 246, 278].map(r => oval(195, 301, r)).join(''), 1, '#a9a4ea', .35) + [[214, 3.9], [246, 2.4], [278, 5.5], [246, .6]].map(([r, a]) => flat(oval(195 + Math.cos(a) * r, 301 + Math.sin(a) * r, 5), '#ffe39a', .8)).join('') + put(28, 520, .5, shade(A.belfry, '#47479a')) + put(366, 500, .62, shade(A.abbey, '#47479a')) + bank('#47479a', 8, 556, 56) + bank('#3a3a85', 7, 594, 34);
@@ -74,8 +96,24 @@ const ribs = limb('M-27 0Q0-7 27 1', 4) + range(5, k => { const x = -19 + k * 9.
 const hand = limb('M1 24L0 8M6 24L5 8', 3) + range(4, k => limb(`M${-4 + k * 3.600} 6L${-9 + k * 6}-5L${-8 + k * 5.600 + (k % 2 ? 2 : -2)}-15`, 2.300)).join('') + limb('M-4 7L-14 2-16-4', 2.300) + cut('M-7 3Q1-1 10 4L8 11H-4Z', BONE, 1.200);
 const coffin = cut('M-26-5L-17-12H22L28-7V8L22 13H-17L-26 6Z', '#463730') + scratch('M-24 1H27M-17-12V13M22-12V13', 1) + scratch('M-6-6V7M-11-2H-1', 2.600, IRON) + flat('M8-12L12-3 9 3 16 13H22V-12Z', PIT, .9) + limb('M12 8L20-2', 2.200);
 const beast = cut('M-26 5Q-25-9-8-13 8-17 20-9 27-3 24 3L12 5 4 11-14 13Q-24 13-26 5Z', BONE) + flat(oval(9, -5, 5, 4.200) + oval(-20, 3, 2.200, 1.700), PIT) + cut('M15-11Q22-24 34-22 25-16 23-6Z', OLD, 1.300) + cut('M-22 12L-20 19-17 13-14 19-11 13-8 18-5 12Z', PALE, 1);
-const crystals = (f: string, g: string) => cut('M-19 14L-22 2-16-6-10 2-9 14Z', g) + cut('M9 14L8 0 15-9 21-1 19 14Z', g) + cut('M-10 14L-11-10-1-23 9-11 9 14Z', f) + flat('M-1-23L9-11 9 14H1L0-8Z', DIM, .3) + scratch('M-11-10L0-8 9-11M0-8L1 14', 1) + scratch('M-8-8L-7 9', 1.400, '#c9cbe0');
-const vein = (f: string) => cut(puff(0, 0, 21, 14, 8), STONE) + scratch('M-15 3L-7-4 1 2 9-6 16-1', 4.500) + scratch('M-15 3L-7-4 1 2 9-6 16-1', 2.400, f) + scratch('M-6 9l5-2M8 7l4 2', 1);
+// 地層の水晶には、結晶の先と一つの稜だけに光を入れる
+const shard = (f: string) => cut('M-8 0V-24L1-38 9-26 8 0Z', f)
+  + flat('M-8-24L1-38 9-26 2-21Z', '#ece4dd', .26)
+  + flat('M1-38L9-26 8 0H2V-21Z', DIM, .42)
+  + scratch('M-8-24L2-21 9-26M2-21V-3M-4-4L-1-7M-6-7L-1-12', 1)
+  + scratch('M-6-24L0-33M-5-20V-10', 1.3, '#bdb8bc');
+const crystals = (f: string, g: string) => put(-8, 13, .75, shard(g), false, -27) + put(10, 13, .72, shard(g), false, 25)
+  + put(0, 14, 1, shard(f), false, 4) + put(-5, 16, .48, shard(f), false, -16)
+  + cut('M-21 12L-13 9-7 12-2 11 1 6 6 8 9 12 16 9 22 14 11 17-18 16Z', STONE, 1.2)
+  + scratch('M-13 10L-12 14M2 7L4 13 8 15M17 11L13 14', .9);
+const vein = (f: string) => {
+  const seam = 'M-20 5L-11 2-7-5-1-2 5-4 9-2 14-8M-1-2L3 4 1 12';
+  return cut(seg([[-22, 5], [-18, -7], [-7, -14], [5, -13], [14, -9], [21, 4], [11, 14], [-14, 13]], true, 1.2), STONE)
+    + flat('M-18-6L-7-14 5-13 14-9 3-8-7-11Z', PALE, .6)
+    + flat('M-21 5L-10 9 2 5 13 3 14-9 21 4 11 14-14 13Z', DIM, .42)
+    + scratch(seam, 4.4) + scratch(seam, 2.6, f) + scratch('M-15-5L-13-2M-9 7L-5 4M9 4L6 7 10 10M14 5L17 2', 1)
+    + scratch('M-10 1L-7-4M4-4L8-2M2 4L1 7', .9, PALE);
+};
 const urn = cut('M-7-17H7L5-11Q17-5 14 6 11 16 0 16-11 16-14 6-17-5-5-11Z', '#6a4b40') + scratch('M-13-2Q0 3 13-2M-14 3Q0 8 14 3', 1.200) + flat('M4-11L8-3 4 2 10 9 14 5Q17-5 5-11Z', PIT, .85);
 const sword = put(0, 0, 1, cut('M-2.600-6H2.600V22L0 28-2.600 22Z', IRON, 1.200) + cut('M-10-9H10V-5H-10Z', RUST, 1.200) + cut('M-1.800-20H1.800V-9H-1.800Z', '#40322c', 1) + cut(oval(0, -22, 3), RUST, 1.100) + scratch('M0-4V20', .8), false, 58);
 const helm = cut('M-15 12V-4Q-15-19 0-19T15-4V12L6 15V1H-6V15Z', IRON) + flat('M-6 1H6V14L0 16-6 14Z', PIT) + scratch('M0-19V1M-14-3H-6M6-3H14', 1.300) + put(0, 8, .42, skull);
