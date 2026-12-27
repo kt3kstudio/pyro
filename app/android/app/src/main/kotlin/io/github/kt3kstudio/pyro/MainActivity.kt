@@ -1,6 +1,8 @@
 package io.github.kt3kstudio.pyro
 
+import android.os.Build
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.ViewGroup.LayoutParams
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.RenderProcessGoneDetail
@@ -71,6 +73,11 @@ class MainActivity : ComponentActivity() {
             if (!tmp.renameTo(save)) throw GawaError("io", "could not write the save")
         }
         bridge.router.register<Unit, String?>("save.get") { if (save.exists()) save.readText() else null }
+        // 振動の権限は要らず、端末の「触覚フィードバック」の設定に従う
+        bridge.router.register<Unit, Unit>("haptic.clear") {
+            val kind = if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS
+            webView.performHapticFeedback(kind)
+        }
 
         // 「戻る」は、問題から地図へ。地図では、アプリを裏に回す
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {

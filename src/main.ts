@@ -1,4 +1,5 @@
 import { mount, register } from '@kt3k/cell';
+import { About } from './cells/about.ts';
 import { Debug } from './cells/debug.ts';
 import { Circle } from './cells/circle.ts';
 import { Helper } from './cells/helper.ts';
@@ -48,6 +49,7 @@ register(Mute, 'js-mute');
 register(Language, 'js-language');
 register(Tale, 'js-tale');
 register(Story, 'js-story');
+register(About, 'js-about');
 register(Debug, 'js-debug');
 register(Lab, 'js-lab');
 mount();                                                   // フォントなどの読み込みを待たずに始める

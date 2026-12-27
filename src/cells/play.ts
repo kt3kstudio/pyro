@@ -1,10 +1,13 @@
 // 問題の画面のうち、陣のまわりの部品
 import type { Context } from '@kt3k/cell';
 import { label, medal, sprite } from '../elements.ts';
-import { asking, faint, game, message, spoken } from '../game.ts';
+import { asking, called, faint, game, message, spoken } from '../game.ts';
 import { say } from '../i18n.ts';
 import { egg } from '../lore.ts';
 import * as L from '../logic.ts';
+import { dragon } from '../scenery.ts';
+import { play } from '../sound.ts';
+import { act } from '../act.ts';
 import { isSage } from '../progress.ts';
 
 const EGG = `<svg viewBox="-20 -30 40 36" aria-hidden="true">${egg}</svg>`;
@@ -13,12 +16,31 @@ export function Nav({ query, subscribe }: Context) {
   subscribe(game, g => { if (g) query('#no')!.textContent = say('stage', { n: g.no }) + (g.done ? ' ✓' : ''); });
 }
 
-export function Goal({ el, subscribe }: Context) {
-  let run = 0;
+// 竜と、その注文の吹き出し
+const HEAD = [92, -100];                                   // 口の位置
+const lair = (feed: number[]) => `<button id="dragon" aria-label="${say('feedTo')}"><svg viewBox="-136 -152 286 172" aria-hidden="true">${dragon()}</svg><i id="maw" style="left:${(HEAD[0] + 136) / 2.86}%;top:${(HEAD[1] + 152) / 1.72}%"></i></button><div id="orders"><small>${say('feast')}</small><p>${feed.map(v => `<span role="img" aria-label="${label(v)}">${sprite(v)}</span>`).join('')}</p></div>`;
+
+export function Goal({ el, on, query, subscribe }: Context) {
+  let run = 0, fed = 0, late: ReturnType<typeof setTimeout> | undefined;
+  on('click', '#dragon', () => called.update(called.get() + 1));
+  const mark = (n: number) => el.querySelectorAll('#orders span').forEach((e, k) => { e.className = k < n ? 'fed' : k === n ? 'now' : ''; });
+  // 飛んできた元素が口に届いたら、食べて次の注文を出す
+  subscribe(game, g => {
+    if (!g?.stage.feed || g.run !== run || g.fed === fed) return;
+    fed = g.fed;
+    clearTimeout(late);
+    late = setTimeout(() => {
+      mark(fed); play('chomp');
+      act(query('#dragon svg')!, [{ transform: 'none' }, { transform: 'rotate(-4deg) scale(1.06)', offset: .25 }, { transform: 'rotate(5deg) scale(1.1,.96)', offset: .5 }, { transform: 'none' }], 480, { fill: 'none' });
+    }, 400);
+  });
   subscribe(game, g => {
     if (!g || g.run === run) return;
     run = g.run;
-    const { goal, caught, top } = g.stage;
+    const { goal, caught, top, feed } = g.stage;
+    clearTimeout(late); fed = g.fed;
+    el.classList.toggle('feast', !!feed);
+    if (feed) { el.classList.remove('fork'); el.innerHTML = lair(feed); mark(fed); return; }
     el.classList.toggle('fork', !!caught);
     el.innerHTML = caught
       ? `<div>${sprite(caught)}<b>${say('take')}</b>${say('only', { x: label(caught) })}</div><div>${EGG}<b>${say('free')}</b>${say('none')}</div>`

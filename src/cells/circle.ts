@@ -1,7 +1,7 @@
 // 錬成陣と盤面。元素を動かして合成する
 import type { Context } from '@kt3k/cell';
 import { COLOR, NOTHING, ROCK, label, sprite } from '../elements.ts';
-import { game, hinted, lost, merge, refuse as explain, values } from '../game.ts';
+import { called, feed, game, hinted, lost, merge, order, refuse as explain, values } from '../game.ts';
 import { say } from '../i18n.ts';
 import * as L from '../logic.ts';
 import { showing } from '../act.ts';
@@ -45,8 +45,8 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
   const pos = (i: number) => `translate(${i % w * size}px,${Math.floor(i / w) * size}px)`;
 
   function layout() {
-    const side = Math.min(el.parentElement!.clientWidth, Math.max(270, innerHeight - (game.get()!.stage.top && game.get()!.done ? 316 : 280)));   // 操作ボタンまで1画面に収める
-    size = Math.floor(side * (Math.max(w, h) > 2 ? .3 : .34));
+    const side = Math.min(el.parentElement!.clientWidth, Math.max(270, innerHeight - (game.get()!.stage.feed ? 330 : game.get()!.stage.top && game.get()!.done ? 316 : 280)));   // 操作ボタンまで1画面に収める
+    size = Math.floor(side * (w > 3 ? .21 : Math.max(w, h) > 2 ? .3 : .34));
     el.style.cssText = `width:${side}px;height:${side}px`;
     board.style.cssText = `width:${w * size}px;height:${h * size}px;--s:${size}px`;
     board.querySelectorAll('.well,.way,.rock').forEach(e => e.remove());
@@ -129,6 +129,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
       e.style.transform = pos(i);
       e.classList.toggle('sel', i === sel);
       e.classList.remove('hint');
+      e.classList.toggle('want', p.v === order());         // 竜の注文どおりの元素
     });
     for (const [id, e] of els) if (!live.has(id)) {
       els.delete(id); e.classList.add('gone'); e.disabled = true; setTimeout(() => e.remove(), 300);
@@ -164,9 +165,33 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
     merge(i, j);                                             // 盤面が変わり、下の subscribe から描き直される
   }
 
+  // 注文どおりの元素を、竜の口へ放る
+  function offer(i: number) {
+    const g = game.get()!, p = g.board[i]!, e = els.get(p.id)!;
+    if (g.won || showing.get()) return;
+    sel = -1;
+    if (p.v !== order()) { draw(); return refuse(i, 'tip8'); }
+    const from = e.getBoundingClientRect(), to = document.querySelector('#maw')!.getBoundingClientRect(), x = from.x + from.width / 2, y = from.y + from.height / 2;
+    const bite = document.createElement('div');
+    bite.className = 'morsel'; bite.style.cssText = `width:${size}px;height:${size}px;margin:${-size / 2}px`;
+    bite.innerHTML = sprite(p.v);
+    document.body.append(bite);
+    const at = (x: number, y: number, k: number, turn = 0) => `translate(${x}px,${y}px) rotate(${turn}deg) scale(${k})`;
+    bite.animate([{ transform: at(x, y, .8) }, { transform: at((x + to.x) / 2, Math.min(y, to.y) - 26, .8, 140), offset: .55 }, { transform: at(to.x, to.y, .22, 300) }], { duration: 420, easing: 'ease-in', fill: 'both' }).finished.then(() => bite.remove(), () => bite.remove());
+    e.style.visibility = 'hidden';
+    play('toss');
+    feed(i);
+  }
+  subscribe(called, n => {                                 // 竜を押したら、選んである元素を。選んでいなければ、注文の品を探す
+    const g = game.get();
+    if (!n || !g || g.won || showing.get()) return;
+    const i = sel >= 0 ? sel : g.board.findIndex(p => p?.v === order());
+    if (i >= 0) offer(i); else { explain('tip8'); play('no'); }
+  });
+
   // スワイプ、タップ2回、矢印キーのどれでも操作できる
   // 引いた元素は指についてくる。離したときに決まるので、元へ戻せばやめられる
-  let drag: { i: number; x: number; y: number; id: number; e: HTMLElement; to: number | null } | null = null, swiped = false;
+  let drag: { i: number; x: number; y: number; id: number; e: HTMLElement; to: number | null; meal: boolean } | null = null, swiped = false;
   const dir = (i: number, dx: number, dy: number) => {
     const x = i % w + dx, y = Math.floor(i / w) + dy;
     return x < 0 || y < 0 || x >= w || y >= h ? -1 : y * w + x;
@@ -176,7 +201,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
     const t = tileAt(e);
     swiped = false;
     if (!t || game.get()!.won || showing.get()) return;
-    drag = { i: +t.dataset.i!, x: e.clientX, y: e.clientY, id: e.pointerId, e: t, to: null };
+    drag = { i: +t.dataset.i!, x: e.clientX, y: e.clientY, id: e.pointerId, e: t, to: null, meal: false };
     if (sel < 0) foresee(drag.i);                          // 選んだ元素があるときは、2回目のタップかもしれないので待つ
   });
   const follow = (e: PointerEvent) => {
@@ -184,6 +209,14 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     const { i, e: tile } = drag, far = Math.hypot(dx, dy);
     if (far < 6 && !tile.classList.contains('held')) return;
+    drag.meal = !!game.get()!.stage.feed && e.clientY < board.getBoundingClientRect().top - 4;
+    if (drag.meal) {                                       // 盤の上へ出たら、竜へ向けて自由についてくる
+      swiped = true; drag.to = null;
+      tile.classList.add('held');
+      tile.style.transform = `${pos(i)} translate(${dx}px,${dy}px)`;
+      board.querySelectorAll('.omen').forEach(o => o.remove()); shown = -1;
+      return;
+    }
     const [x, y] = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)], j = dir(i, x, y), ok = outcome(i, j) >= 0;
     const near = Math.min(Math.abs(x ? dx : dy), size * (ok ? .55 : .14));   // 重ねられない向きへは、少ししか動かない
     tile.classList.add('held');
@@ -195,9 +228,10 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
   };
   const release = (e: PointerEvent) => {
     if (!drag || e.pointerId !== drag.id) return;
-    const { i, e: tile, to } = drag;
+    const { i, e: tile, to, meal } = drag;
     drag = null;
     tile.classList.remove('held');
+    if (e.type === 'pointerup' && meal) { offer(i); if (tile.isConnected && !tile.classList.contains('gone')) tile.style.transform = pos(i); return; }
     if (e.type === 'pointerup' && to !== null) return tryMerge(i, to);
     tile.style.transform = pos(i);
     foresee(sel);
@@ -240,7 +274,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
       layout();
       scrollTo(0, 0);
     } else draw();
-    const all = L.count(g.stage.cells), left = L.count(values(g.board)), end = g.stage.goal ? 1 : 0;
+    const { feed } = g.stage, all = feed ? feed.length : L.count(g.stage.cells), left = feed ? all - g.fed : L.count(values(g.board)), end = g.stage.goal ? 1 : 0;
     done.style.strokeDashoffset = String(100 - 100 * (all - left) / (all - end));
     done.style.opacity = left < all ? '1' : '0';
     el.classList.toggle('clear', g.won);

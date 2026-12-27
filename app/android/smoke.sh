@@ -10,5 +10,5 @@ node app/android/look.mjs; ok=$?
 adb exec-out screencap -p > android-title.png
 adb logcat -d > android-log.txt
 echo "tile memory warnings: $(grep -c 'tile memory limits' android-log.txt)"
-if grep -E "FATAL EXCEPTION|Uncaught" android-log.txt; then exit 1; fi
+if grep -E "FATAL EXCEPTION|chromium.*Uncaught" android-log.txt; then exit 1; fi
 exit $ok

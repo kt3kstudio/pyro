@@ -8,6 +8,7 @@ import { cheer, travel } from './hero.ts';
 import { say } from './i18n.ts';
 import * as L from './logic.ts';
 import { CAUGHT, after } from './plot.ts';
+import { buzz } from './host.ts';
 import { sages } from './progress.ts';
 import { fresh, look, node, road, shape } from './road.ts';
 import { tell } from './tale.ts';
@@ -21,7 +22,7 @@ export async function celebrate({ no: n, goal, opens, caught, top, sage }: NonNu
   const live = begin();
   await wait(620);                                         // 最後の合成と落下が終わるまで
   if (!live()) return;
-  await sceneClear(goal, caught ? 'caught' : n === L.LAP ? 'freed' : sage === 'won' ? 'sage' : goal ? 'success' : 'vanished', top, sage);
+  await sceneClear(goal, caught ? 'caught' : n === L.LAP ? 'freed' : game.get()!.stage.feed ? 'sated' : sage === 'won' ? 'sage' : goal ? 'success' : 'vanished', top, sage);
   if (!live()) return;
   fresh.update(n);
   if (!opens && !caught) return rest(n);                   // 解き直しのときは地図で止まる
@@ -46,14 +47,20 @@ export async function celebrate({ no: n, goal, opens, caught, top, sage }: NonNu
 }
 
 // 1. 残った印が陣の中央で輝く
-async function sceneClear(goal: number, word: 'caught' | 'freed' | 'sage' | 'success' | 'vanished', top?: number, sage?: 'won' | 'had' | 'open') {
-  const c = goal ? COLOR[L.fam(goal)] : '#e9e2ff', side = $('circle').clientWidth, fx = $('fx');
+async function sceneClear(goal: number, word: 'caught' | 'freed' | 'sated' | 'sage' | 'success' | 'vanished', top?: number, sage?: 'won' | 'had' | 'open') {
+  const c = word === 'sated' ? '#ff9a4a' : goal ? COLOR[L.fam(goal)] : '#e9e2ff', side = $('circle').clientWidth, fx = $('fx');
   const { w, cells } = game.get()!.stage, h = cells.length / w, size = $('board').clientWidth / w;
   fx.style.setProperty('--c', c);
   fx.innerHTML = '<div class="wave"></div>'.repeat(3) + '<div class="spark"></div>'.repeat(22) + `<div id="banner">${say(word)}</div>`
     + (top ? `<div id="reach">${medal(sage !== 'open', top)}<span>${say(sage === 'open' ? 'reach' : 'peak', { n: top })}${sage === 'open' && !sages() ? `<small>${say('later')}</small>` : ''}</span></div>` : '');
   for (const e of $('board').querySelectorAll('.well,.way,.rock')) act(e, { opacity: [1, .12] }, 500);
-  const t = $('board').querySelector<HTMLElement>('.tile:not(.gone)');
+  const t = word === 'sated' ? null : $('board').querySelector<HTMLElement>('.tile:not(.gone)');
+  if (word === 'sated') {                                  // 満腹の竜が炎を吹き、残った元素は闇に沈む
+    for (const e of $('board').querySelectorAll('.tile')) act(e, { opacity: [1, .1] }, 500);
+    act($('dragon'), [{ transform: 'none' }, { transform: 'translate(10%,30%) rotate(-7deg) scale(1.5)', offset: .3 }, { transform: 'translate(14%,34%) rotate(4deg) scale(1.7)', offset: .5 }, { transform: 'translate(12%,32%) scale(1.6)', offset: .85 }, { transform: 'none' }], 2300);
+    act($('orders'), { opacity: [1, 0] }, 300);
+    cue('roar', 420);
+  }
   if (t) {
     t.style.zIndex = '5';
     const K = 1.9;
@@ -67,6 +74,7 @@ async function sceneClear(goal: number, word: 'caught' | 'freed' | 'sage' | 'suc
     act(e, [{ transform: 'translate(0,0) scale(.4)', opacity: 0 }, { opacity: 1, offset: .15 }, { transform: to + ' scale(1)', opacity: 1, offset: .65 }, { transform: to + ' scale(0)', opacity: 0 }], 1300, { delay: 500 + k % 4 * 90, easing: 'cubic-bezier(.1,.7,.3,1)' });
   });
   act($('banner'), [{ opacity: 0, transform: 'scale(1.6)' }, { opacity: 1, transform: 'scale(1)' }], 450, { delay: 650, easing: 'cubic-bezier(.2,1.3,.4,1)' });
+  wait(620).then(buzz);
   cue('gather'); cue('clear', hurried() ? 0 : 620);
   if (!top) return wait(2500);
   // この盤面の限界を明かす。お題の余韻が済んでから、星が降りてくる

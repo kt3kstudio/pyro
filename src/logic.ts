@@ -1,13 +1,15 @@
 // 合成ルール・ステージ生成・ヒント探索。画面には依存しない。
 // マスの値: 0 = 空き、1〜27 = 族(0:丸 1:六角 2:八角) * 9 + 数字(1〜9)、28〜36 = 水銀の1〜9、40 = 岩。蔦のからんだ元素は、元の値 + 64
-export type Move = [from: number, to: number];
+export type Move = [from: number, to: number];              // to が FEED なら、合成ではなく竜に食べさせる
+export const FEED = -1;
 export interface Stage {
   w: number;        // 横のマス数
   cells: number[];
   goal: number;     // 0 = 全部消す、それ以外 = その元素1つだけ残す
+  feed?: number[];  // 竜の注文。この順に作って食べさせれば、何が残っていてもよい
   top?: number;     // 賢者の解。この盤面から作れる、一番大きい数字。これを1つだけ残せば、形は問わない
   caught?: number;  // 天球の終わりだけにある、もう1つの結末。この元素を残すと、鳥をつかまえたことになる
-  tip?: 'tip1' | 'tip2' | 'tip3' | 'tip4' | 'tip5' | 'tip6' | 'tip7' | 'choose';     // 添える説明。文は locales にある
+  tip?: 'tip1' | 'tip2' | 'tip3' | 'tip4' | 'tip5' | 'tip6' | 'tip7' | 'tip8' | 'choose';     // 添える説明。文は locales にある
 }
 
 export const ROCK = 40;                                    // 動かず、落ちず、合成もできない
@@ -53,6 +55,11 @@ export function mix(cells: number[], i: number, j: number, w: number): number[] 
 }
 // i を j に重ね、浮いた元素を落とす。できなければ null
 export function play(cells: number[], i: number, j: number, w: number): number[] | null {
+  if (j === FEED) {
+    if (!free(cells[i])) return null;
+    const t = cells.map((v, k) => k === i ? 0 : v);
+    return fallMap(t, w).map(k => k < 0 ? 0 : t[k]);
+  }
   if (!free(cells[i]) || !free(cells[j]) || !adjacent(i, j, w)) return null;
   if (merge(cells[i], cells[j]) < 0) return null;
   const t = mix(cells, i, j, w);
@@ -69,9 +76,11 @@ export function moves(cells: number[], w: number): Move[] {
 }
 
 // goal: 0 = 全部消す、それ以外 = その元素1つだけ残す、top = 形は問わず、その数字を1つだけ残す
-export type Aim = number | { top: number };
+export type Aim = number | { top: number } | { feed: number[] };
+// 竜の問題では、注文のうち、まだ食べさせていない分が目標になる
+export const aimOf = ({ goal, feed }: Stage, fed = 0): Aim => feed ? { feed: feed.slice(fed) } : goal;
 export function isClear(cells: number[], goal: Aim): boolean {
-  if (typeof goal === 'object') return count(cells) === 1 && cells.some(v => free(v) && num(v) === goal.top);
+  if (typeof goal === 'object') return 'feed' in goal ? !goal.feed.length : count(cells) === 1 && cells.some(v => free(v) && num(v) === goal.top);
   return goal ? count(cells) === 1 && cells.includes(goal) : count(cells) === 0;
 }
 
@@ -106,19 +115,20 @@ export function ease(start: number[], w: number): Map<number, number> {
 
 // 今の盤面からクリアまでの手順。なければ null
 export function solve(start: number[], w: number, goal: Aim): Move[] | null {
-  const dead = new Set<string>();
-  const go = (s: number[]): Move[] | null => {
-    if (isClear(s, goal)) return [];
-    const key = s.join();
+  const dead = new Set<string>(), feed = typeof goal === 'object' && 'feed' in goal ? goal.feed : null;
+  const go = (s: number[], fed: number): Move[] | null => {
+    if (feed ? fed === feed.length : isClear(s, goal)) return [];
+    const key = fed + ':' + s.join();
     if (dead.has(key)) return null;
-    for (const [i, j] of moves(s, w)) {
-      const rest = go(play(s, i, j, w)!);
+    const meals = feed ? s.flatMap((v, i): Move[] => v === feed[fed] ? [[i, FEED]] : []) : [];
+    for (const [i, j] of [...meals, ...moves(s, w)]) {
+      const rest = go(play(s, i, j, w)!, fed + (j === FEED ? 1 : 0));
       if (rest) return [[i, j], ...rest];
     }
     dead.add(key);
     return null;
   };
-  return go(start);
+  return go(start, 0);
 }
 
 function rng(seed: number): () => number {
@@ -140,7 +150,9 @@ const FIXED: Stage[] = [
 // 1周は、10問ずつの世界が6つ
 export const LEG = 10, LAP = LEG * 6;
 // 賢者の解があるのは、都から先。鳥を放すかどうかを選ぶ問題にはない
-export const deep = (n: number) => n > LEG * 3 && n !== LAP;
+export const deep = (n: number) => n > LEG * 3 && n !== LAP && !lair(n);
+// 竜の峰の終わりは、竜との対決
+export const lair = (n: number) => n % LAP === LEG * 5;
 // n 問目の作り。易しさは周の終わりへ向けて下がり、世界の頭でひと息つき、終わりに山場が来る。2周目からは、難しめの範囲で同じ波を繰り返す
 interface Recipe { w: number; h: number; n: number; rocks: number; vines: number; quick: number; ease: number }
 const WAVE = [1.7, 1.1, 1, .9, .8, 1.5, 1, .85, .75, .6];
@@ -184,10 +196,43 @@ function board(rand: () => number, { w, h, n, rocks, vines, quick }: Recipe): nu
   return cells;
 }
 
+// 竜との対決。でたらめに動かしながら注文を拾うので、必ず応えられる。注文がたまたま揃う率で、難しさをそろえる
+function feast(n: number, rand: () => number): Stage {
+  const w = 4, h = 3, some = <T>(list: T[]) => list[Math.floor(rand() * list.length)];
+  let best: Stage | null = null, gap = Infinity;
+  for (let t = 0; t < 120 && gap > .12; t++) {
+    const cells = board(rand, { w, h, n: n > LAP ? 10 : 9, rocks: 0, vines: 0, quick: 0, ease: 0 }), feed: number[] = [];
+    let now = cells;
+    for (let k = 0; k < 3; k++) {
+      let made = 0;
+      for (let q = 1 + Math.floor(rand() * 2); q > 0; q--) {
+        const ms = moves(now, w);
+        if (!ms.length) break;
+        const [i, j] = some(ms);
+        made = merge(now[i], now[j]); now = play(now, i, j, w)!;
+      }
+      if (!made || num(made) < 2) break;
+      feed.push(made); now = play(now, now.indexOf(made), FEED, w)!;
+    }
+    if (new Set(feed).size < 3 || cells.includes(feed[0])) continue;   // 1つ目は、作らないと出せない
+    let hits = 0;
+    const RUNS = 300;
+    for (let r = 0; r < RUNS; r++) for (let s = cells, fed = 0; ;) {
+      const i = s.indexOf(feed[fed]), ms = i < 0 ? moves(s, w) : [];
+      if (i >= 0) { if (++fed === 3) { hits++; break; } s = play(s, i, FEED, w)!; } else if (ms.length) s = play(s, ...some(ms), w)!; else break;
+    }
+    const miss = Math.abs(Math.log10((hits + .3) / RUNS / (n > LAP ? .012 : .022)));
+    if (miss < gap) { gap = miss; best = { w, cells, goal: 0, feed, tip: 'tip8' }; }
+  }
+  return best!;
+}
+
 // 同じ番号からは必ず同じ問題ができ、必ず解ける
 export function stage(n: number): Stage {
   if (n <= FIXED.length) return FIXED[n - 1];
-  const rand = rng(n * 7919 + 17), plan = recipe(n, rand), { w } = plan, last = n === LAP;
+  const rand = rng(n * 7919 + 17);
+  if (lair(n)) return feast(n, rand);
+  const plan = recipe(n, rand), { w } = plan, last = n === LAP;
   const vanish = last || rand() < .3;                      // 「全部消す」は、3問に1問ほど
   const miss = (p: number) => Math.abs(Math.log10(p / plan.ease));
   let best: Stage | null = null, gap = Infinity;

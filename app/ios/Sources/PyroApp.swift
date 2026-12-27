@@ -66,6 +66,9 @@ final class Shell: NSObject, WKNavigationDelegate {
             guard FileManager.default.fileExists(atPath: save.path) else { return nil }
             return try String(contentsOf: save, encoding: .utf8)
         }
+        bridge.router.register("haptic.clear") { () async throws -> Void in
+            await UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
         bridge.attach(to: webView)
         webView.load(URLRequest(url: Shell.origin.appendingPathComponent("index.html")))
     }

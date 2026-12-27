@@ -5,6 +5,7 @@ import { createBridge } from '@kt3k/gawa';
 type Methods = {
   'save.put': (p: { json: string }) => void;
   'save.get': () => string | null;
+  'haptic.clear': () => void;
 };
 const host = createBridge<Methods>();
 
@@ -14,3 +15,5 @@ export async function recover(): Promise<string | null> {
   if (!host.available) return null;
   try { return await Promise.race([host.call('save.get'), new Promise<null>(done => setTimeout(done, 1500, null))]); } catch { return null; }
 }
+// 問題を解いたときの振動。強さや、鳴らすかどうかは、端末の設定に従う。iPhone の Safari には振動の口がない
+export const buzz = () => { if (host.available) host.call('haptic.clear').catch(() => {}); else navigator.vibrate?.([40, 70, 110]); };

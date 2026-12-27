@@ -155,7 +155,7 @@ ${full(vapor(), 'vapor')}<div class="ghost beam" style="${spot(195, RIM - 330, 4
 <div class="ghost rays" style="${spot(195, RIM, 1100)}"></div>${range(3, k => `<div class="ghost shock" style="${spot(195, RIM, 200)};--c:${COLOR[k]}"></div>`).join('')}
 ${GEMS.map(([k, n, x, y, s]) => gem(k, n, x, y, s, 'jewel')).join('')}${range(BITS, k => `<i class="ghost bit" style="${spot(195, RIM, 13, 17)};--c:${[...COLOR, '#fff3c4'][k % 4]}"></i>`).join('')}
 ${range(FLUNG, k => gem(k % 3, k * 4 % 9 + 1, 195, RIM, 62, 'ghost flung')).join('')}<span class="hero" style="${spot(46, 646, 82, 103)}" aria-hidden="true">${figure}</span>
-<button id="start">${say('start')}</button></div><div class="ghost flash"></div>${picker()}`;
+<button id="start">${say('start')}</button></div><div class="ghost flash"></div>${picker()}<button id="about-open">${say('privacy')} · ${say('licenses')}</button>`;
 }
 
 // 動かない絵は、画面に入る分だけを一度画像に焼いて、描き直しの手間を省く。焼けるまでと、画面の大きさが変わったときは元の絵を見せる

@@ -12,12 +12,13 @@ import { stageOf } from '../stages.ts';
 import { open, tell } from '../tale.ts';
 
 // 手詰まりに行き着く手順を、でたらめに進めて探す
-function deadEnd({ cells, w, goal, caught, top }: L.Stage): L.Move[] | null {
+function deadEnd({ cells, w, goal, caught, top, feed }: L.Stage): L.Move[] | null {
+  const over = (now: number[]) => feed ? !now.includes(feed[0]) : !L.isClear(now, goal);
   for (let k = 0; k < 4000; k++) {
     const way: L.Move[] = [];
     let now = cells;
     for (let ms = L.moves(now, w); ms.length; ms = L.moves(now, w)) { const m = ms[Math.floor(Math.random() * ms.length)]; way.push(m); now = L.play(now, ...m, w)!; }
-    if (way.length && !L.isClear(now, goal) && !(caught && L.isClear(now, caught)) && !(top && L.isClear(now, { top }))) return way;
+    if (way.length && over(now) && !(caught && L.isClear(now, caught)) && !(top && L.isClear(now, { top }))) return way;
   }
   return null;
 }
@@ -26,6 +27,7 @@ function press(n: number, [i, j]: L.Move) {
   const ready = () => {
     const g = game.get(), tile = document.querySelector(`#board .tile:not(.gone)[data-i="${i}"]`);
     if (g?.no !== n || location.hash !== '#play' || showing.get() || !tile) return setTimeout(ready, 100);
+    if (j === L.FEED) return setTimeout(() => document.querySelector<HTMLElement>('#dragon')!.click(), 500);
     const key = j === i - 1 ? 'ArrowLeft' : j === i + 1 ? 'ArrowRight' : j < i ? 'ArrowUp' : 'ArrowDown';
     setTimeout(() => tile.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })), 500);
   };
@@ -60,7 +62,7 @@ export function Lab({ el, on, query, subscribe }: Context) {
     const n = at(), what = (e.target as HTMLElement).dataset.stage as keyof typeof STAGE, stage = stageOf(n);
     if (what === 'take' && !stage.caught) return note('鳥をつかまえられるのは、第60問だけ');
     if (what === 'sage' && !stage.top) return note('賢者の解があるのは、31問目から（60を除く）');
-    const way = what === 'sage' ? L.solve(stage.cells, stage.w, { top: stage.top! })! : what === 'near' || what === 'dead' ? deadEnd(stage) : L.solve(stage.cells, stage.w, what === 'take' ? stage.caught! : stage.goal)!;
+    const way = what === 'sage' ? L.solve(stage.cells, stage.w, { top: stage.top! })! : what === 'near' || what === 'dead' ? deadEnd(stage) : L.solve(stage.cells, stage.w, what === 'take' ? stage.caught! : L.aimOf(stage))!;
     if (!way) return note(`第${n}問には、手詰まりがない`);
     open.update(null); shown.update(false);
     if (what === 'map') return visit(n);

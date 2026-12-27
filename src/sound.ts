@@ -120,6 +120,10 @@ export const SOUNDS = {
   open: ({ noise, thud, pluck }) => { thud(0, 95, .3, .18); noise(.04, 1300, .4, .18, { to: 3200, attack: .15 }); [0, 7, 14].forEach((n, k) => pluck(.2 + k * .12, note(n), .14, 1.1)); },
   shut: ({ noise, thud }) => { noise(0, 2600, .13, .16, { to: 900 }); thud(.09, 90, .42, .2); },
 
+  // 竜。放る、かみ砕く、吠える
+  toss: ({ noise, tone }) => { noise(0, 900, .1, .34, { q: 1.5, to: 2400, attack: .05 }); tone(0, 300, .06, .3, { to: 620 }); },
+  chomp: ({ thud, wood, noise }) => { thud(0, .3); wood(.03, 260, .22); wood(.15, 210, .16); noise(.02, 700, .12, .12, { q: 1 }); },
+  roar: ({ noise, tone, thud }) => { thud(0, .35); noise(0, 260, .32, 1.3, { q: .8, to: 90, attack: .12 }); noise(.1, 1500, .1, 1.1, { q: .7, to: 500, attack: .2 }); [82, 87, 123].forEach(f => tone(0, f, .13, 1.2, { type: 'sawtooth', to: f * .6, attack: .1 })); },
   // 火の鳥と錬成陣
   gem: ({ voice, chime }, v) => { voice(0, v, .2); chime(.02, pitch(v), .06); },
   wing: ({ noise }) => { noise(0, 260, .95, .3, { to: 1500, attack: .4, q: .7 }); run(4, k => noise(.12 + k * .19, 420, .15, .2, { attack: .06, type: 'lowpass' })); },

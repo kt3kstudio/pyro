@@ -76,13 +76,13 @@ export async function ignite(n: number, live: () => boolean) {
 
 // 3. 陣の輪、線と穴、お題、元素、操作ボタンの順に組み上がる
 export async function assemble() {
-  const { stage, board } = game.get()!, { goal, w, caught } = stage, h = stage.cells.length / w;
+  const { stage, board } = game.get()!, { goal, w, caught, feed } = stage, h = stage.cells.length / w;
   const circle = $('circle'), fx = $('fx'), title = $('title'), iris = $('iris'), box = $('board'), side = circle.clientWidth, size = box.clientWidth / w;
   const c = goal ? COLOR[L.fam(goal)] : '#e9e2ff', mid = circle.getBoundingClientRect(), cx = mid.x + mid.width / 2, cy = mid.y + mid.height / 2;
   const live = begin();
   pace(BUILD);
   fx.style.setProperty('--c', c);
-  fx.innerHTML = '<i class="arm"></i><i class="arm"></i>' + '<div class="wave"></div>'.repeat(3) + `<div id="banner" class="small">${caught ? say('choose') : goal ? say('only', { x: label(goal) }) : say('none')}</div>`;
+  fx.innerHTML = '<i class="arm"></i><i class="arm"></i>' + '<div class="wave"></div>'.repeat(3) + `<div id="banner" class="small">${caught ? say('choose') : feed ? say('feast') : goal ? say('only', { x: label(goal) }) : say('none')}</div>`;
 
   // 紋章が陣の位置へ動いて、輪に変わる
   iris.hidden = false;
@@ -113,7 +113,12 @@ export async function assemble() {
 
   // お題の印が中央に大きく現れてから、上の札へ収まる
   const G = 1700, sign = caught ? null : $('goal').querySelector(':scope>svg');   // 結末が2つあるときは、左右の札が順に出る
-  cue('goal', G + 220, goal);
+  if (feed) {                                              // 竜が横から飛びこんできて、吠える
+    const beast = $('dragon');
+    act(beast, [{ transform: 'translate(-120%,-40%) rotate(-14deg) scale(1.5)', opacity: 0, easing: 'cubic-bezier(.3,.7,.4,1)' }, { opacity: 1, offset: .2 }, { transform: 'translate(12%,22%) rotate(5deg) scale(1.42)', offset: .45, easing: 'ease-in-out' }, { transform: 'translate(12%,20%) rotate(-5deg) scale(1.5)', offset: .68, easing: 'ease-in-out' }, { transform: 'none', opacity: 1 }], 1500, { delay: G - 300 });
+    cue('wing', G - 250); cue('roar', G + 480);
+    act(circle, { translate: ['0 0', '-5px 3px', '5px -3px', '-3px 2px', '0 0'] }, 420, { delay: G + 500, fill: 'none' });
+  } else cue('goal', G + 220, goal);
   if (sign) {
     const r = sign.getBoundingClientRect(), to = `translate(${cx - r.x - r.width / 2}px,${cy - r.y - r.height / 2}px)`, K = 3.2, opt = { delay: G, easing: 'linear', fill: 'backwards' } as const;
     large(sign, r.width, K, 1500, opt);

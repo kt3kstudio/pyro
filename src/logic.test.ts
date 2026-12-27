@@ -49,6 +49,7 @@ test('どの問題も解ける', () => {
   for (let n = 1; n <= 200; n++) {
     const t = performance.now(), s = L.stage(n);
     max = Math.max(max, performance.now() - t);
+    if (s.feed) continue;
     for (const goal of s.caught ? [s.goal, s.caught] : [s.goal]) {
       const path = L.solve(s.cells, s.w, goal);
       assert.ok(path, String(n));
@@ -61,7 +62,7 @@ test('どの問題も解ける', () => {
 });
 
 test('難しさは坂道になり、「全部消す」が混ざる', () => {
-  const all = Array.from({ length: L.LAP * 2 }, (_, k) => L.stage(k + 1));
+  const every = Array.from({ length: L.LAP * 2 }, (_, k) => L.stage(k + 1)), all = every.map((s, k) => s.feed ? L.stage(k) : s);   // 竜の問題は、形が違うので除く
   const mean = all.map(s => L.ease(s.cells, s.w).get(s.goal)!);
   const world = (k: number) => mean.slice(k * L.LEG, (k + 1) * L.LEG).reduce((a, b) => a + b) / L.LEG;
   for (let k = 1; k < 6; k++) assert.ok(world(k) < world(k - 1) && world(k) > world(k - 1) * .4, `世界${k + 1}`);
@@ -106,4 +107,22 @@ test('賢者の解は、その盤面で作れる一番大きい数字', () => {
     assert.ok(L.isClear(path.reduce((b, [i, j]) => L.play(b, i, j, s.w)!, s.cells), { top: s.top! }));
   }
   assert.equal(L.deep(30) || L.deep(60), false);
+});
+
+test('竜の問題は、世界の終わりごとにあり、注文は順に作って食べさせられる', () => {
+  for (let n = 1; n <= 200; n++) assert.equal(!!L.stage(n).feed, n % L.LAP === 50, String(n));
+  for (let n = 50; n < 50 + L.LAP * 20; n += L.LAP) {
+    const { cells, w, feed, goal } = L.stage(n), path = L.solve(cells, w, { feed: feed! })!;
+    assert.ok(path, String(n));
+    assert.equal(goal, 0);
+    assert.equal(new Set(feed).size, 3);
+    assert.ok(!cells.includes(feed![0]));
+    const eaten: number[] = [];
+    let b = cells;
+    for (const [i, j] of path) { if (j === L.FEED) eaten.push(b[i]); b = L.play(b, i, j, w)!; }
+    assert.deepEqual(eaten, feed);
+  }
+  // 食べさせると、上の元素が落ちる
+  assert.deepEqual(L.play([el(0, 1), 0, el(0, 2), el(1, 3)], 2, L.FEED, 2), [0, 0, el(0, 1), el(1, 3)]);
+  assert.equal(L.solve([el(0, 1), el(0, 1)], 2, { feed: [el(0, 5)] }), null);
 });
