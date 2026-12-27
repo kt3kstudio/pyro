@@ -69,4 +69,5 @@ cd app/ios && xcodegen generate && open Pyro.xcodeproj         # Mac と Xcode
 Android は鍵を使わない。[kt3kstudio/iac](https://github.com/kt3kstudio/iac) が作ったサービスアカウント `play-pyro@kt3kstudio-apps.iam.gserviceaccount.com` を、main で動くワークフローだけが借りられる。Play Console で一度だけ、「ユーザーと権限」からこのメールアドレスを招待し、「アプリの権限」で Pyro に次を付ける。
 
 - アプリ情報の閲覧
-- ストアの掲載情報の編集
+- ストアでの表示の管理
+- 未公開のアプリの編集、削除(アプリを公開するまで。ないと、最後の検証で断られる)
