@@ -389,22 +389,22 @@ export const rays = (n: number, r0: number, r1: number) => range(n, k => { const
   return k % 2 ? path(`M${at(t - w, r0)}Q${at(t - w * 1.8, (r0 + r1) / 2)} ${at(t, r1 * .94)}Q${at(t + w * .3, (r0 + r1) / 2)} ${at(t + w, r0)}Z`, C.red, .9) : path(`M${at(t - w, r0)}L${at(t, r1)}L${at(t + w, r0)}Z`, C.gold, .9) + ink(`M${at(t, r0)}L${at(t, r1 * .92)}`, .6); }).join('');
 export const face = ink('M-15-8q6-5 11-1M4-9q6-4 11 1M-1-6Q-3 5-5 8Q-1 12 4 8M-9 17Q0 23 9 17M-7 17.5Q0 15 7 17.5', 1.5) + path('M-15-3q5-5 10 0q-5 4-10 0ZM5-3q5-5 10 0q-5 4-10 0Z', C.cream, 1) + path(oval(-10, -3, 1.5) + oval(10, -3, 1.5), INK, 0) + tex(oval(-14, 8, 5, 4) + oval(14, 8, 5, 4), 'hatch', .8);
 export const sunFace = path(oval(0, 0, 33), C.gold, 1.6) + tex('M6-32A33 33 0 0 1 6 32Q30 0 6-32Z', 'hatch', .8) + ink(oval(0, 0, 29.5), .8) + put(0, 0, 1.2, face);
-// 三日月。内側の弧そのものを、額から鼻先、唇、あごへ続く横顔にする
+// 三日月。唇の下から月の先まで、あごの線を折り返さずひとつの弧でつなぐ
 const brow = 'M18-46C-2-44-15-30-15-16';
-const profile = 'C-15-12-17.5-11-16.8-8C-16.2-5-14-2-12 0Q-10 3-15 3.5Q-17 4-15.5 6Q-14 7-16 8Q-14.5 10-17 11Q-19 12-17.5 15C-16 19-20 21-24 20';
-const chin = 'C-13 35 7 43 30 38';
-const crescent = brow + profile + chin + 'A50 50 0 1 1 18-46Z';
+const profile = 'C-15-12-17.3-11-16.7-8C-16-5-13-1-12.8 1.5Q-12.6 3.5-17 3.3Q-18.2 4.5-17 6Q-16 7-18.3 7.7Q-16.5 9.4-19 10.5Q-20.7 11.3-20 13.4';
+const lowerArc = 'C-12.5 36 8 46 30 38';
+const crescent = brow + profile + lowerArc + 'A50 50 0 1 1 18-46Z';
 const penumbra = 'M18-46A50 50 0 1 0 30 38C-11 51-44 26-42-6C-41-32-15-48 18-46Z';
 export const moon = flat(crescent, '#f4e2b4')
   + flat(penumbra, '#a87b3d', .62) + tex(penumbra, 'hatch', .65)
   + ink('M-48-6Q-43-36-12-46M-48 1Q-48 19-33 31M-29 34Q-14 45 5 45', .85, '#fff1b4')
-  + flat(brow + 'Q-19-21-16-26Q-6-44 18-46ZM-17-7L-12 1-15 1ZM-24 20' + chin + 'C7 48-18 34-24 20Z', '#fff6db')
+  + flat(brow + 'Q-19-21-16-26Q-6-44 18-46ZM-17-7Q-16-1-17 1L-13 2ZM-20 13.4' + lowerArc + 'C8 50-16 37-20 13.4Z', '#fff6db')
   + ink(crescent, 1.55)
   // 伏せたまぶたと眉。小さな月でも線の両端がつぶれないよう、筆先は細く抜く
   + flat('M-39-12Q-31-21-21-13Q-20-11-23-12Q-30-17-39-12ZM-39-7Q-32-1-23-4Q-28 0-32-1L-35 1-33-1.5-38-1-35-2.5Z', INK)
-  + flat('M-16 8Q-20 7-24 8Q-21 6-16 7ZM-22 10L-17 10-18 11ZM-28 17Q-24 20-20 20L-23 22Z', INK)
-  + ink('M-34-8Q-29-8-26-5M-19 2Q-18 1-16 2', .8)
-  + ink('M-41 6L-39 3M-41 10L-36 4M-40 13L-34 6M-38 15L-35 11M-31 19L-35 22M-28 21L-31 25M-25 23L-28 27M-23 26L-25 29', .7, INK, .58)
+  + flat('M-17.8 7.7Q-23 9-24 6Q-21 7.2-17.8 7.7ZM-17 3.3Q-20 .9-22 2.7Q-21 .3-18 1.6Z', INK)
+  + ink('M-34-8Q-29-8-26-5', .8)
+  + ink('M-41 6L-39 3M-41 10L-36 4M-40 13L-34 6M-38 15L-35 11M-30 18L-35 22M-27 21L-31 25M-25 24L-28 27M-23 27L-25 29', .7, INK, .58)
   + put(-26, -26, 1, path('M0-6L1-1 5 0 1 1 0 6-1 1-5 0-1-1Z', C.gold, .85) + flat(oval(-5, -4, .75) + oval(4, 4, .75), INK));
 export const star = (r: number, n = 8) => path(range(n * 2, k => { const t = k / n * Math.PI, a = k % 2 ? r * .36 : k % 4 ? r * .72 : r; return `${k ? 'L' : 'M'}${(Math.sin(t) * a).toFixed(1)} ${(-Math.cos(t) * a).toFixed(1)}`; }).join('') + 'Z', C.gold, .7);
 export const cloud = (w = 1) => { const d = [puff(-20 * w, 0, 17 * w, 11, 7), puff(20 * w, 1, 18 * w, 11, 7), puff(0, -7, 21 * w, 14, 8)]; return fuse(d, C.cream, 2) + ink(`M${-24 * w} 2q4-8 11-4q5 4 1 8q-5 1-5-4M${8 * w}-8q6-7 12-1q3 6-3 8q-5 0-4-5M${22 * w} 4q4-6 9-2M${-8 * w}-14q5-5 10-1`, 1) + tex(oval(4, 7, 34 * w, 5), 'hatch', .7); };
