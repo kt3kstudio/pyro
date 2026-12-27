@@ -41,18 +41,18 @@ jobs:
       FASTLANE_HIDE_GITHUB_ISSUES: "1"
       LC_ALL: C.UTF-8
     steps:
-      - name: Check the secrets
-        run: |
-          if [ "${{ matrix.store }}" = ios ]; then names="ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8"; else names="PLAY_SERVICE_ACCOUNT_JSON"; fi
-          missing=""
-          for name in $names; do if [ -z "${!name}" ]; then missing="$missing $name"; fi; done
-          if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing"; exit 1; fi
       - uses: actions/checkout@v5
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4"
           bundler-cache: true
           working-directory: store
+      - name: Check the secrets
+        run: |
+          if [ "${{ matrix.store }}" = ios ]; then names="ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8"; else names="PLAY_SERVICE_ACCOUNT_JSON"; fi
+          missing=""
+          for name in $names; do if [ -z "${!name}" ]; then missing="$missing $name"; fi; done
+          if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing"; exit 1; fi
       - name: Upload the images
         working-directory: store
         run: bundle exec fastlane ${{ matrix.store }}_images
