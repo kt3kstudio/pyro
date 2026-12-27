@@ -9,3 +9,6 @@ read.txt
 android-*
 Pyro.apk
 Pyro.aab
+store/fastlane/report.xml
+store/vendor/
+store/.bundle/

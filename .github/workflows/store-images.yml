@@ -1,0 +1,58 @@
+name: store images
+
+# store/ の画像を、App Store と Google Play の掲載情報に登録する。手動で動かす。docs/app.md を参照
+# Secrets: iOS は ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8。Android は PLAY_SERVICE_ACCOUNT_JSON
+on:
+  workflow_dispatch:
+    inputs:
+      store:
+        description: "登録先"
+        type: choice
+        options: [both, ios, android]
+        default: both
+      dry_run:
+        description: "確かめるだけ(ストアの中身は変えない)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: store-images
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    strategy:
+      fail-fast: false
+      matrix:
+        store: ${{ fromJSON(inputs.store == 'both' && '["ios","android"]' || format('["{0}"]', inputs.store)) }}
+    name: ${{ matrix.store }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ASC_KEY_ID: ${{ matrix.store == 'ios' && secrets.ASC_KEY_ID || '' }}
+      ASC_ISSUER_ID: ${{ matrix.store == 'ios' && secrets.ASC_ISSUER_ID || '' }}
+      ASC_KEY_P8: ${{ matrix.store == 'ios' && secrets.ASC_KEY_P8 || '' }}
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ matrix.store == 'android' && secrets.PLAY_SERVICE_ACCOUNT_JSON || '' }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_GITHUB_ISSUES: "1"
+      LC_ALL: C.UTF-8
+    steps:
+      - name: Check the secrets
+        run: |
+          if [ "${{ matrix.store }}" = ios ]; then names="ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8"; else names="PLAY_SERVICE_ACCOUNT_JSON"; fi
+          missing=""
+          for name in $names; do if [ -z "${!name}" ]; then missing="$missing $name"; fi; done
+          if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing"; exit 1; fi
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: store
+      - name: Upload the images
+        working-directory: store
+        run: bundle exec fastlane ${{ matrix.store }}_images

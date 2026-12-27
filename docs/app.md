@@ -40,6 +40,7 @@ cd app/ios && xcodegen generate && open Pyro.xcodeproj         # Mac と Xcode
 | --- | --- | --- |
 | `ios release` | 署名して App Store Connect に上げる。TestFlight に出る | `ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_P8`、`APPLE_TEAM_ID` |
 | `android release` | 署名した `Pyro.aab` を成果物に残す。Play Console から手で上げる | `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` |
+| `store images` | `store/` の画像を、App Store と Google Play の掲載情報に登録する | iOS は上の `ASC_*` の3つ、Android は `PLAY_SERVICE_ACCOUNT_JSON` |
 
 - iOS は、先に Apple Developer の Identifiers に ID を登録し、App Store Connect でアプリを作っておく。API キーの権限は Admin
 - Android のアップロード鍵は `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000` で一度だけ作る。リポジトリには入れない
@@ -53,3 +54,20 @@ cd app/ios && xcodegen generate && open Pyro.xcodeproj         # Mac と Xcode
 | `store/iphone/<言語>/` 7枚 | 1320×2868 | App Store の 6.9 インチ。小さい iPhone には縮めて使われる。iPad 用は、iPhone 専用のアプリなので要らない |
 | `store/android/<言語>/` 7枚 | 1080×1920 | Google Play のスマホ用 |
 | `store/feature-1024x500.png` | 1024×500 | Google Play のフィーチャー グラフィック |
+
+### 画像を CI から登録する
+
+`store images` を Actions から動かす。登録先(両方、iOS、Android)を選べる。`確かめるだけ` を付けたまま動かすと、鍵、登録先、画像だけを確かめ、ストアの中身は変えない。まずこれを通してから、外して動かす。
+
+- 日本語と英語の画像を、`store/` の中身で丸ごと入れ替える。文章、アプリ本体、審査への提出には触らない
+- 中身は `store/fastlane/Fastfile`。言語を足すときは、`scripts/store.ts` の `TEXT` と `FONT`、Fastfile の `IOS` と `PLAY` に足す
+- **iOS**: App Store Connect に、まだ公開していない編集中の版が要る。最初の版はアプリを作るとできる。英語の欄がなければ画像と一緒に作られるので、審査に出す前に英語の文章も入れる
+- **Android**: 先に Play Console でアプリを作り、`android release` の `Pyro.aab` を一度手で上げ(内部テストでよい)、掲載情報に日本語(ja-JP)と英語(en-US)を足しておく
+- 公開後の Android では、登録した画像がそのまま Google の審査に回り、通ると公開される。止めておきたいときは、Play Console の「公開の管理」を有効にする
+
+`PLAY_SERVICE_ACCOUNT_JSON` の作り方:
+
+1. Google Cloud でプロジェクトを作り、Google Play Android Developer API を有効にする
+2. 「IAM と管理」→「サービス アカウント」で1つ作り、「鍵」から JSON の鍵を作ってダウンロードする。Google Cloud での役割は付けなくてよい
+3. Play Console の「ユーザーと権限」で、そのサービス アカウントのメールアドレスを招待し、Pyro に対して、ストアでの表示を管理する権限を付ける
+4. JSON の中身を、そのまま Secrets の `PLAY_SERVICE_ACCOUNT_JSON` に入れる。リポジトリには入れない
