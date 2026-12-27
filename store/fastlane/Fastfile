@@ -1,5 +1,5 @@
 # store/ の画像を App Store と Google Play の掲載情報に登録する。.github/workflows/store-images.yml から動かす
-# 画像だけを入れ替え、文章、アプリ本体、価格、審査への提出には触らない
+# 画像を入れ替える。Google Play では、空の文章も store/listing から埋める。アプリ本体、価格、審査への提出には触らない
 require "supply"
 require "supply/options"
 require "deliver"
@@ -45,19 +45,20 @@ end
 class PlayImages < Supply::Uploader
   def run(locales)
     client.begin_edit(package_name: Supply.config[:package_name])
-    missing = locales - languages
-    # 言語の掲載情報には題名と説明が要るので、ここでは作らない
-    UI.user_error!("Add these languages to the store listing in Play Console first: #{missing.join(', ')}") unless missing.empty?
-    locales.each { |l| upload_images(l); upload_screenshots(l) }
+    locales.each { |l| fill_text(l); upload_images(l); upload_screenshots(l) }
     client.validate_current_edit!
     DRY ? client.abort_current_edit : client.commit_current_edit!
     UI.success(DRY ? "Dry run: Google Play accepted the images. Nothing was changed" : "Updated the images on Google Play")
   end
 
-  def languages
-    client.listings.map(&:language)
-  rescue NoMethodError                                     # 掲載情報が1つもないとき
-    []
+  # ストアで空の項目だけを store/listing の文章で埋める。書いてあるものは変えない。言語の欄がなければ作られる
+  def fill_text(locale)
+    listing = client.listing_for_language(locale)
+    empty = %w[title short_description full_description].select { |f| listing.send(f).to_s.strip.empty? }
+    return UI.message("#{locale}: the text is already there, left as it is") if empty.empty?
+    empty.each { |f| listing.send("#{f}=", File.read(File.join(STORE, "listing", locale, "#{f}.txt")).strip) }
+    listing.save
+    UI.message("#{locale}: filled in #{empty.join(', ')}")
   end
 end
 

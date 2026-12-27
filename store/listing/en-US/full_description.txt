@@ -1,0 +1,19 @@
+While the master was away, Pyro the apprentice alchemist blew up the cauldron.
+Tidy up the scattered elements and follow the firebird that flew away.
+
+HOW TO PLAY
+- Fuse two neighbouring elements
+- Same shape: add. Different shapes: subtract. Different shapes with the same number both vanish
+- Meet the goal, such as "leave only one" or "clear everything"
+- The order of fusions changes the result
+
+FEATURES
+- No time limit and no quick reflexes needed
+- The road keeps going with new stages, and every one can be solved
+- Rocks, vines and quicksilver: each world has its own twist
+- A dragon waits at the end of Dragon Peak
+- The Sage's Answer, a second goal that takes a board to its limit
+- A world like an old parchment map, and a story told like a picture book
+- Your master offers hints when you are stuck
+
+No ads and no in-app purchases. The game does not use the network, so you can play it offline.
