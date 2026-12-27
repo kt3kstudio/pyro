@@ -6,7 +6,7 @@ Web 版のビルド `dist/` をそのまま同梱し、[gawa](https://github.com
 | --- | --- |
 | `app/ios` | SwiftUI の殻。XcodeGen で Xcode のプロジェクトを作る。iOS 16.4 以上 |
 | `app/android` | Kotlin の殻。minSdk 24、targetSdk 36 |
-| `src/host.ts` | ページから殻への頼み。`save.put` と `save.get` で、進み具合をアプリ自身の領域に控える。ブラウザでは何もしない |
+| `src/host.ts` | ページから殻への頼み。`save.put` と `save.get` で、進み具合をアプリ自身の領域に控える。`haptic.clear` で、クリアしたときに震わせる。ブラウザでは控えは取らず、震わせるのは使える端末だけ |
 
 - 通信はしない。フォントも、使う字だけに絞って `src/fonts/` に同梱している。文を直して字が足りなくなると `npm test` が落ちるので、`npm run fonts` で作り直す
 - gawa の版は `package.json`、`app/ios/project.yml`、`app/android/gradle.properties` の3か所でそろえる。ずれると `npm test` が落ちる
@@ -44,5 +44,12 @@ cd app/ios && xcodegen generate && open Pyro.xcodeproj         # Mac と Xcode
 - iOS は、先に Apple Developer の Identifiers に ID を登録し、App Store Connect でアプリを作っておく。API キーの権限は Admin
 - Android のアップロード鍵は `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000` で一度だけ作る。リポジトリには入れない
 - プライバシーポリシーの URL は https://kt3kstudio.github.io/pyro/privacy.html 。データの収集は「なし」と答える
-- ライセンスの表記は `public/licenses.txt`。アプリにも同梱される
+- ライセンスの表記は `public/licenses.txt`。アプリにも同梱され、方針とあわせてタイトルの下のボタンから読める。方針を変えるときは `public/privacy.html` と `src/locales/*.ts` の `privacyText` をそろえる
 - アイコンは `scripts/icon.ts` がゲームの絵から作る。Play Store 用は `store/icon-512.png`
+- 画面の画像は `scripts/store.ts` がゲームを動かして撮る。絵や画面を変えたら撮り直す
+
+| 画像 | 大きさ | 使う所 |
+| --- | --- | --- |
+| `store/iphone/<言語>/` 7枚 | 1320×2868 | App Store の 6.9 インチ。小さい iPhone には縮めて使われる。iPad 用は、iPhone 専用のアプリなので要らない |
+| `store/android/<言語>/` 7枚 | 1080×1920 | Google Play のスマホ用 |
+| `store/feature-1024x500.png` | 1024×500 | Google Play のフィーチャー グラフィック |
