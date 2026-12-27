@@ -1,0 +1,1 @@
+Fuse neighbouring elements two at a time. A puzzle to think over, with no timer.

@@ -1,7 +1,8 @@
 name: store images
 
 # store/ の画像を、App Store と Google Play の掲載情報に登録する。手動で動かす。docs/app.md を参照
-# Secrets: iOS は ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8。Android は PLAY_SERVICE_ACCOUNT_JSON
+# iOS は Secrets の ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 を使う。Android は鍵を持たず、
+# kt3kstudio/iac が作ったサービスアカウントを借りる(main で動かしたときだけ借りられる)
 on:
   workflow_dispatch:
     inputs:
@@ -21,6 +22,7 @@ concurrency:
 
 permissions:
   contents: read
+  id-token: write        # Google に、このワークフローだと証明する
 
 jobs:
   upload:
@@ -35,7 +37,6 @@ jobs:
       ASC_KEY_ID: ${{ matrix.store == 'ios' && secrets.ASC_KEY_ID || '' }}
       ASC_ISSUER_ID: ${{ matrix.store == 'ios' && secrets.ASC_ISSUER_ID || '' }}
       ASC_KEY_P8: ${{ matrix.store == 'ios' && secrets.ASC_KEY_P8 || '' }}
-      PLAY_SERVICE_ACCOUNT_JSON: ${{ matrix.store == 'android' && secrets.PLAY_SERVICE_ACCOUNT_JSON || '' }}
       DRY_RUN: ${{ inputs.dry_run }}
       FASTLANE_SKIP_UPDATE_CHECK: "1"
       FASTLANE_HIDE_GITHUB_ISSUES: "1"
@@ -48,11 +49,17 @@ jobs:
           bundler-cache: true
           working-directory: store
       - name: Check the secrets
+        if: matrix.store == 'ios'
         run: |
-          if [ "${{ matrix.store }}" = ios ]; then names="ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8"; else names="PLAY_SERVICE_ACCOUNT_JSON"; fi
           missing=""
-          for name in $names; do if [ -z "${!name}" ]; then missing="$missing $name"; fi; done
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do if [ -z "${!name}" ]; then missing="$missing $name"; fi; done
           if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing"; exit 1; fi
+      # どちらも秘密ではない。kt3kstudio/iac の terraform の出力にある
+      - uses: google-github-actions/auth@v3
+        if: matrix.store == 'android'
+        with:
+          workload_identity_provider: projects/812180496193/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: play-pyro@kt3kstudio-apps.iam.gserviceaccount.com
       - name: Upload the images
         working-directory: store
         run: bundle exec fastlane ${{ matrix.store }}_images
