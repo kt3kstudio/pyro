@@ -63,6 +63,12 @@ const stem = 'M-38 20C-28 30-20 14-26 2S-22-28-6-31 20-38 34-24M38-14C26-16 34 4
 const bine = (d: string) => `<path d="${d}" fill="#5f9a4c" stroke="#10200f" stroke-width="1.6"/>`;
 const VINES = `<g class="vine" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${stem}" stroke="#10200f" stroke-width="8"/><path d="${stem}" stroke="#4d7a3c" stroke-width="4.6"/><path d="${stem}" stroke="#93bf6a" stroke-width="1.2" stroke-dasharray="7 6"/>
 ${[[-27, 2, -60], [-8, -31, 20], [16, -34, -20], [29, 12, 70], [6, 32, 200], [-20, 31, 150], [33, -18, 60], [-33, 24, 240]].map(([x, y, a]) => `<g transform="translate(${x} ${y}) rotate(${a})">${bine('M0 0C-9-3-10-12 0-18 10-12 9-3 0 0Z')}<path d="M0-2V-13" stroke="#c4df93" stroke-width="1"/></g>`).join('')}</g>`;
+// 賢者の解の印。どの元素の形とも違う、12本の光を放つ星。出すまでは輪郭だけ。数字は、残す数
+const RAYS = Array.from({ length: 24 }, (_, k) => { const r = k % 2 ? 29 : 39, a = k * Math.PI / 12; return `${k ? 'L' : 'M'}${(Math.sin(a) * r).toFixed(1)} ${(-Math.cos(a) * r).toFixed(1)}`; }).join('') + 'Z';
+export const medal = (won: boolean, n?: number) => `<svg viewBox="-40 -40 80 80" class="medal${won ? ' won' : ''}" aria-hidden="true"><path d="${RAYS}" fill="${won ? '#f0b63f' : '#1c1826'}" stroke="${won ? '#fff0b8' : '#c9aa72'}" stroke-width="${won ? 2 : 3}"${won ? '' : ' stroke-dasharray="5 4"'} stroke-linejoin="round"/>`
+  + (n ? `<circle r="24" fill="${won ? '#5a2233' : '#120f1a'}" stroke="${won ? '#fff0b8' : '#8d7a58'}" stroke-width="2"/><text y="11.500" text-anchor="middle" style="font-variant-numeric:lining-nums" font-family="'Grenze Gotisch',serif" font-weight="700" font-size="38" fill="${won ? '#ffe39a' : '#e6d3a8'}">${n}</text>`
+    : `<path d="M0-21L18.200 10.500H-18.200ZM0 21L18.200-10.500H-18.200Z" fill="none" stroke="${won ? '#6b2a2f' : '#c9aa72'}" stroke-width="4" stroke-linejoin="round"/>`) + '</svg>';
+
 // 両方消えるときの予告。光だけが残る
 export const NOTHING = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="40" fill="#17131f" stroke="#e9e2ff" stroke-width="4" stroke-dasharray="9 8"/><path d="M0-24L5-5 24 0 5 5 0 24-5 5-24 0-5-5Z" fill="#e9e2ff"/></svg>';
 export function sprite(v: number): string {

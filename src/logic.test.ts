@@ -89,3 +89,21 @@ test('保存に使う名前は、前の版から変わらない', () => {
     ['hard-1', 'hard-2', 'easy-21', 'hard-3', 'hard-4', 'normal-31', 'hard-5', 'easy-22']);
   assert.equal(new Set(Array.from({ length: 2000 }, (_, i) => at(i + 1))).size, 2000); // 同じ問題は二度出ない
 });
+
+test('賢者の解は、その盤面で作れる一番大きい数字', () => {
+  // 手順をすべてたどって得た最大値と比べる
+  const peak = (s: number[], w: number, seen = new Map<string, number>()): number => {
+    const key = s.join();
+    if (!seen.has(key)) seen.set(key, L.count(s) === 1 && !s.some(L.tied) ? L.num(s.find(v => v && v !== L.ROCK)!) : Math.max(0, ...L.moves(s, w).map(([i, j]) => peak(L.play(s, i, j, w)!, w, seen))));
+    return seen.get(key)!;
+  };
+  for (let n = 1; n <= 150; n++) {
+    const s = L.stage(n);
+    if (!L.deep(n)) { assert.equal(s.top, undefined, String(n)); continue; }
+    assert.equal(s.top, peak(s.cells, s.w), String(n));
+    assert.ok(s.top! >= 1 && (!s.goal || L.num(s.goal) <= s.top!), String(n));
+    const path = L.solve(s.cells, s.w, { top: s.top! })!;
+    assert.ok(L.isClear(path.reduce((b, [i, j]) => L.play(b, i, j, s.w)!, s.cells), { top: s.top! }));
+  }
+  assert.equal(L.deep(30) || L.deep(60), false);
+});

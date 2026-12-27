@@ -22,7 +22,7 @@ export function show() {
   screen.update(play ? 'play' : 'map');
   if (play) {
     front.update(false);
-    if (isDone(S.n)) S.moves = [];                         // 解き終えた盤面には戻らない
+    if (isDone(S.n) && !DEBUG) S.moves = [];                         // 解き終えた盤面には戻らない
     load(true);
     if (grand) assemble();
   } else {
@@ -80,8 +80,8 @@ function enter(n: number) {
   if (location.hash === '#play') show(); else location.hash = 'play';
 }
 // 開発用。n 問目を、moves まで進めたところから始める。grandly なら、画面が組み上がる演出から
-export function jump(n: number, moves: typeof S.moves, grandly: boolean) {
-  reach(n); S.n = n; S.moves = moves; grand = grandly; settle(n);
+export function jump(n: number, moves: typeof S.moves, grandly: boolean, done = false) {
+  reach(done ? n + 1 : n); S.n = n; S.moves = moves; grand = grandly; settle(n);
   if (location.hash === '#play') show(); else location.hash = 'play';
 }
 // 開発用。n 問目まで来た人の地図を、組み上がるところから見せる

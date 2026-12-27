@@ -4,7 +4,7 @@ import { screen, showing } from './act.ts';
 import { label } from './elements.ts';
 import * as L from './logic.ts';
 import { say } from './i18n.ts';
-import { S, isDone, markDone, save, use, used } from './progress.ts';
+import { S, isDone, isSage, markDone, markSage, save, use, used } from './progress.ts';
 import { play } from './sound.ts';
 import { prepare, stageOf } from './stages.ts';
 
@@ -30,19 +30,29 @@ const tell = (text: string, voice = false) => { spoken.update(voice); message.up
 export const asking = new Signal(false);                         // 「諦める」を押して、どうするかを選んでいるか
 // クリアの知らせ。opens は次の問題が新しく開くか
 // caught は、天球の終わりで鳥をつかまえてしまったとき。解いたことにはならない
-export const cleared = new Signal<{ no: number; goal: number; opens: boolean; caught: boolean } | null>(null);
+// goal は、残った元素。sage は賢者の解のこと。won = 今それで終わった、had = 前に出してある、open = まだ出していない
+export const cleared = new Signal<{ no: number; goal: number; opens: boolean; caught: boolean; top?: number; sage?: 'won' | 'had' | 'open' } | null>(null);
 
 // もう、どう動かしても解けない。陣の火が陰って知らせる。どの手が悪かったかは悟らせないように、解けなくなってからもう1手進み、さらに間を置く。その間に手を進めても、待ち時間は延びない
 export const lost = new Signal(false);
-let judge: ReturnType<typeof setTimeout> | undefined;
-const doomed = (cells: number[], { w, goal, caught }: L.Stage) => !L.solve(cells, w, goal) && !(caught && L.solve(cells, w, caught));
+export const faint = new Signal(false);                          // お題は解けても、賢者の解にはもう届かない
+let judge: ReturnType<typeof setTimeout> | undefined, beyond = false, doomed = false;
+// 賢者の解を狙えるのは、お題を一度解いてから
+const summit = ({ top }: L.Stage) => top && isDone(S.n) ? { top } : null;
+function foresee(cells: number[], stage: L.Stage) {
+  const { w, goal, caught } = stage, sage = summit(stage), high = !!sage && !!L.solve(cells, w, sage);
+  beyond = !!sage && !high;
+  doomed = !high && !L.solve(cells, w, goal) && !(caught && L.solve(cells, w, caught));
+  return doomed && !lost.get() || beyond && !faint.get();
+}
 
 const quiet = () => { clearTimeout(judge); judge = undefined; };
 function darken() {
   judge = undefined;
   if (screen.get() !== 'play') return;                     // 地図へ離れたら、戻ったときに数え直す
   if (showing.get()) { judge = setTimeout(darken, 1000); return; }
-  lost.update(true); tell(say('dead')); play('dim');
+  faint.update(beyond);
+  if (doomed) { lost.update(true); tell(say('dead')); play('dim'); }
 }
 
 let uid = 0, run = 0, retry = false;
@@ -58,15 +68,17 @@ function step(ps: Board, i: number, j: number, w: number): Board {
 
 // prev は、1手前の盤面
 function show(stage: L.Stage, board: Board, prev?: number[]) {
-  const cells = values(board), steps = S.moves.length, caught = !!stage.caught && L.isClear(cells, stage.caught), won = caught || L.isClear(cells, stage.goal);
+  const cells = values(board), steps = S.moves.length, caught = !!stage.caught && L.isClear(cells, stage.caught);
+  const sage = summit(stage), won = caught || L.isClear(cells, stage.goal) || !!sage && L.isClear(cells, sage);
+  if (stage.top && L.isClear(cells, { top: stage.top })) markSage(S.n);      // お題より先に出してしまっても、覚えておく
   if (caught) { S.moves = []; S.caught = 1; }              // もう一度、同じ盤面から選び直せる
   else if (won) { tries.delete(S.n); markDone(S.n); prepare(S.n + 1); }
   save();
   asking.update(false);
   const stuck = !won && !L.moves(cells, stage.w).length;
   game.update({ run, no: S.n, stage, board, count: steps, won, stuck, retry, tries: tries.get(S.n) ?? (used(S.n) ? 1 : 0), done: isDone(S.n) });
-  if (won || stuck || !prev) { quiet(); lost.update(false); }   // 手詰まりのときは、陣が割れる
-  else if (!lost.get() && !judge && doomed(prev, stage)) judge = setTimeout(darken, 2000 + Math.random() * 1500);
+  if (won || stuck || !prev) { quiet(); lost.update(false); faint.update(false); }   // 手詰まりのときは、陣が割れる
+  else if (!lost.get() && foresee(prev, stage) && !judge) judge = setTimeout(darken, 2000 + Math.random() * 1500);
   if (caught) tell('');
   else if (won) tell(say('cleared', { n: steps }));
   else if (stuck) tell(say('stuck'));
@@ -85,7 +97,7 @@ export function load(keep = false) {
   }
   // 手詰まりのまま離れた問題は、割れた陣ではなく、最初の盤面から始める
   if (keep && S.moves.length && !L.isClear(values(board), stage.goal) && !L.moves(values(board), w).length) { again(); S.moves = []; board = start(); prev = undefined; }
-  quiet(); lost.update(false);
+  quiet(); lost.update(false); faint.update(false);
   run++; retry = !keep;
   if (!keep) again();
   tell(stage.tip ? say(stage.tip) : '');
@@ -98,13 +110,14 @@ export const forfeit = () => { again(); S.moves = []; save(); };
 // i を j に合成する。できることは呼ぶ側が L.merge などで確かめておく
 export function merge(i: number, j: number) {
   const { stage, board } = game.get()!;
-  const opens = !isDone(S.n) && !isDone(S.n + 1), r = L.merge(board[i]!.v, board[j]!.v);
+  const opens = !isDone(S.n) && !isDone(S.n + 1), { top } = stage, r = L.merge(board[i]!.v, board[j]!.v);
   S.moves.push([i, j]);
   tell(r ? say('made', { x: label(r) }) : say('gone'));
   show(stage, step(board, i, j, stage.w), values(board));
   if (!game.get()!.won) return;
   const caught = !!S.caught && !S.moves.length;            // つかまえたときだけ、手順が空に戻っている
-  cleared.update({ no: S.n, goal: caught ? stage.caught! : stage.goal, opens: opens && !caught, caught });
+  const left = values(game.get()!.board), goal = left.find(v => v && v !== L.ROCK) ?? 0;
+  cleared.update({ no: S.n, goal, opens: opens && !caught, caught, top, sage: !top ? undefined : L.isClear(left, { top }) ? 'won' : isSage(S.n) ? 'had' : 'open' });
 }
 
 // ヒントは1問に3回まで。使うたびに詳しくなり、やり直しても回数は戻らない
@@ -113,7 +126,7 @@ export const lights = () => HINTS - used(S.n);
 export function hint() {
   const { stage, board, won } = game.get()!, { w, goal } = stage, step = used(S.n) + 1;
   if (won || step > HINTS) return;
-  const path = L.solve(values(board), w, goal);
+  const path = L.solve(values(board), w, !isSage(S.n) && summit(stage) || goal);   // 解き直しのときは、賢者の解へ導く
   if (!path) { hinted.update([]); return tell(say('dead'), true); }        // 行き止まりを教えるだけなら、回数は減らない
   use(S.n);
   const [i, j] = path[0], x = label(board[i]!.v);

@@ -1,14 +1,15 @@
 // クリアから次の問題へ進むまでの演出
 import { act, begin, cue, dusk, hurried, large, scene, screen, wait } from './act.ts';
 import { $ } from './dom.ts';
-import { COLOR, sprite } from './elements.ts';
+import { COLOR, medal, sprite } from './elements.ts';
 import { ignite } from './enter.ts';
 import { game, type cleared } from './game.ts';
 import { cheer, travel } from './hero.ts';
 import { say } from './i18n.ts';
 import * as L from './logic.ts';
 import { CAUGHT, after } from './plot.ts';
-import { look, node, road, shape } from './road.ts';
+import { sages } from './progress.ts';
+import { fresh, look, node, road, shape } from './road.ts';
 import { tell } from './tale.ts';
 import { unroll } from './unroll.ts';
 
@@ -16,12 +17,13 @@ export interface Next {
   enter(n: number): void;       // 次の問題を始める
   rest(n: number): void;        // 地図へ戻って止まる
 }
-export async function celebrate({ no: n, goal, opens, caught }: NonNullable<ReturnType<typeof cleared.get>>, { enter, rest }: Next) {
+export async function celebrate({ no: n, goal, opens, caught, top, sage }: NonNullable<ReturnType<typeof cleared.get>>, { enter, rest }: Next) {
   const live = begin();
   await wait(620);                                         // 最後の合成と落下が終わるまで
   if (!live()) return;
-  await sceneClear(goal, caught ? 'caught' : n === L.LAP ? 'freed' : goal ? 'success' : 'vanished');
+  await sceneClear(goal, caught ? 'caught' : n === L.LAP ? 'freed' : sage === 'won' ? 'sage' : goal ? 'success' : 'vanished', top, sage);
   if (!live()) return;
+  fresh.update(n);
   if (!opens && !caught) return rest(n);                   // 解き直しのときは地図で止まる
   const pages = caught ? [CAUGHT] : after(n);                                  // 世界の終わりには、物語が一頁進む
   let night: HTMLElement | undefined;
@@ -44,11 +46,12 @@ export async function celebrate({ no: n, goal, opens, caught }: NonNullable<Retu
 }
 
 // 1. 残った印が陣の中央で輝く
-async function sceneClear(goal: number, word: 'caught' | 'freed' | 'success' | 'vanished') {
+async function sceneClear(goal: number, word: 'caught' | 'freed' | 'sage' | 'success' | 'vanished', top?: number, sage?: 'won' | 'had' | 'open') {
   const c = goal ? COLOR[L.fam(goal)] : '#e9e2ff', side = $('circle').clientWidth, fx = $('fx');
   const { w, cells } = game.get()!.stage, h = cells.length / w, size = $('board').clientWidth / w;
   fx.style.setProperty('--c', c);
-  fx.innerHTML = '<div class="wave"></div>'.repeat(3) + '<div class="spark"></div>'.repeat(22) + `<div id="banner">${say(word)}</div>`;
+  fx.innerHTML = '<div class="wave"></div>'.repeat(3) + '<div class="spark"></div>'.repeat(22) + `<div id="banner">${say(word)}</div>`
+    + (top ? `<div id="reach">${medal(sage !== 'open', top)}<span>${say(sage === 'open' ? 'reach' : 'peak', { n: top })}${sage === 'open' && !sages() ? `<small>${say('later')}</small>` : ''}</span></div>` : '');
   for (const e of $('board').querySelectorAll('.well,.way,.rock')) act(e, { opacity: [1, .12] }, 500);
   const t = $('board').querySelector<HTMLElement>('.tile:not(.gone)');
   if (t) {
@@ -65,7 +68,14 @@ async function sceneClear(goal: number, word: 'caught' | 'freed' | 'success' | '
   });
   act($('banner'), [{ opacity: 0, transform: 'scale(1.6)' }, { opacity: 1, transform: 'scale(1)' }], 450, { delay: 650, easing: 'cubic-bezier(.2,1.3,.4,1)' });
   cue('gather'); cue('clear', hurried() ? 0 : 620);
-  await wait(2500);
+  if (!top) return wait(2500);
+  // この盤面の限界を明かす。お題の余韻が済んでから、星が降りてくる
+  const at = sage === 'won' ? 1250 : 1500, row = $('reach');
+  act($('msg'), { opacity: [1, 0] }, 300, { delay: at - 200, fill: 'forwards' });   // 重なるので、手数の知らせは下げる
+  act(row, { opacity: [0, 1] }, 350, { delay: at });
+  act(row.querySelector('svg')!, { transform: ['scale(3) rotate(-120deg)', 'none'], opacity: [0, 1] }, 480, { delay: at, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+  cue(sage === 'open' ? 'goal' : 'ready', at + 200, top);
+  await wait(sage === 'had' ? 3000 : 4000);
 }
 
 // 2. 地図に戻り、できた元素を荷物にしまう。光が道を走って錠を外し、自分が次の円まで歩く

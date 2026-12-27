@@ -12,12 +12,12 @@ import { stageOf } from '../stages.ts';
 import { open, tell } from '../tale.ts';
 
 // 手詰まりに行き着く手順を、でたらめに進めて探す
-function deadEnd({ cells, w, goal, caught }: L.Stage): L.Move[] | null {
+function deadEnd({ cells, w, goal, caught, top }: L.Stage): L.Move[] | null {
   for (let k = 0; k < 4000; k++) {
     const way: L.Move[] = [];
     let now = cells;
     for (let ms = L.moves(now, w); ms.length; ms = L.moves(now, w)) { const m = ms[Math.floor(Math.random() * ms.length)]; way.push(m); now = L.play(now, ...m, w)!; }
-    if (way.length && !L.isClear(now, goal) && !(caught && L.isClear(now, caught))) return way;
+    if (way.length && !L.isClear(now, goal) && !(caught && L.isClear(now, caught)) && !(top && L.isClear(now, { top }))) return way;
   }
   return null;
 }
@@ -32,7 +32,7 @@ function press(n: number, [i, j]: L.Move) {
   setTimeout(ready, 150);
 }
 
-const STAGE = { enter: '入場演出から', now: 'すぐ始める', half: '途中から再開', last: 'あと1手', win: 'クリアする', take: '鳥をつかまえる（60）', near: '手詰まりの1手前', dead: '手詰まりにする', map: '地図のこの番号へ' };
+const STAGE = { enter: '入場演出から', now: 'すぐ始める', half: '途中から再開', last: 'あと1手', win: 'クリアする', take: '鳥をつかまえる（60）', sage: '賢者の解を出す（31〜）', near: '手詰まりの1手前', dead: '手詰まりにする', map: '地図のこの番号へ' };
 const PLACE = { title: 'タイトル（ロゴから）', prologue: '始まりの物語', tale: '物語の全頁', helper: '師匠を呼ぶ（灯も戻す）' };
 const RATE = { '.25': '1/4', '1': 'ふつう', '4': '4倍' };
 const buttons = (o: Record<string, string>, kind: string) => Object.entries(o).map(([k, t]) => `<button data-${kind}="${k}">${t}</button>`).join('');
@@ -59,13 +59,14 @@ export function Lab({ el, on, query, subscribe }: Context) {
   on('click', '[data-stage]', e => {
     const n = at(), what = (e.target as HTMLElement).dataset.stage as keyof typeof STAGE, stage = stageOf(n);
     if (what === 'take' && !stage.caught) return note('鳥をつかまえられるのは、第60問だけ');
-    const way = what === 'near' || what === 'dead' ? deadEnd(stage) : L.solve(stage.cells, stage.w, what === 'take' ? stage.caught! : stage.goal)!;
+    if (what === 'sage' && !stage.top) return note('賢者の解があるのは、31問目から（60を除く）');
+    const way = what === 'sage' ? L.solve(stage.cells, stage.w, { top: stage.top! })! : what === 'near' || what === 'dead' ? deadEnd(stage) : L.solve(stage.cells, stage.w, what === 'take' ? stage.caught! : stage.goal)!;
     if (!way) return note(`第${n}問には、手詰まりがない`);
     open.update(null); shown.update(false);
     if (what === 'map') return visit(n);
     const done = { enter: 0, now: 0, half: Math.floor(way.length / 2) }[what as string] ?? way.length - 1;
-    jump(n, way.slice(0, done), what === 'enter' || what === 'half');
-    if (what === 'win' || what === 'take' || what === 'dead') press(n, way[done]);
+    jump(n, way.slice(0, done), what === 'enter' || what === 'half', what === 'sage');
+    if (what === 'win' || what === 'sage' || what === 'take' || what === 'dead') press(n, way[done]);
   });
   on('click', '[data-place]', e => {
     const what = (e.target as HTMLElement).dataset.place as keyof typeof PLACE;

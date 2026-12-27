@@ -112,7 +112,7 @@ export async function assemble() {
   [...new Set(stage.cells.map((_, i) => far(i)))].sort((a, b) => a - b).forEach((r, k) => cue('peg', 1200 + r * 170, k + 2));
 
   // お題の印が中央に大きく現れてから、上の札へ収まる
-  const G = 1700, sign = caught ? null : $('goal').querySelector('svg');   // 結末が2つあるときは、左右の札が順に出る
+  const G = 1700, sign = caught ? null : $('goal').querySelector(':scope>svg');   // 結末が2つあるときは、左右の札が順に出る
   cue('goal', G + 220, goal);
   if (sign) {
     const r = sign.getBoundingClientRect(), to = `translate(${cx - r.x - r.width / 2}px,${cy - r.y - r.height / 2}px)`, K = 3.2, opt = { delay: G, easing: 'linear', fill: 'backwards' } as const;
@@ -121,7 +121,7 @@ export async function assemble() {
   }
   fx.querySelectorAll('.wave').forEach((e, k) => act(e, [{ transform: 'scale(.15)', opacity: 0 }, { opacity: .9, offset: .2 }, { transform: 'scale(1.2)', opacity: 0 }], 850, { delay: k < 2 ? G + 120 + k * 180 : 4250, easing: 'ease-out' }));
   act($('banner'), [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .22 }, { opacity: 1, transform: 'scale(1)', offset: .8 }, { opacity: 0, transform: 'scale(.9)' }], 1250, { delay: G + 180 });
-  $('goal').querySelectorAll(':scope>div').forEach((e, k) => act(e, { opacity: [0, 1], transform: ['translateX(24px)', 'none'] }, 350, { delay: G + 1200 + k * 250, easing: OUT }));
+  $('goal').querySelectorAll(':scope>div,:scope>p').forEach((e, k) => act(e, { opacity: [0, 1], transform: ['translateX(24px)', 'none'] }, 350, { delay: G + 1200 + k * 250, easing: OUT }));
 
   // 元素が下の段から順に落ちてきて、穴にはまる
   const order = board.map((p, i) => p && p.v !== L.ROCK ? i : -1).filter(i => i >= 0).sort((a, b) => Math.floor(b / w) - Math.floor(a / w) || a % w - b % w), gap = Math.min(130, 1000 / order.length);

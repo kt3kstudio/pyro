@@ -4,8 +4,10 @@ import { DEBUG } from '../debug.ts';
 import { hero, whereabouts } from '../hero.ts';
 import { choices, say } from '../i18n.ts';
 import { pick } from '../nav.ts';
-import { frontier, isDone } from '../progress.ts';
-import { road, shape } from '../road.ts';
+import { medal } from '../elements.ts';
+import { deep } from '../logic.ts';
+import { frontier, isDone, isSage, sages } from '../progress.ts';
+import { fresh, road, shape } from '../road.ts';
 import { showing } from '../act.ts';
 import { prepare } from '../stages.ts';
 import { swap } from '../swap.ts';
@@ -26,8 +28,9 @@ export function Road({ el, on, onUnmount, subscribe }: Context) {
     html += `<svg viewBox="0 0 ${W} ${tall}" aria-hidden="true"><path d="${trail}"/><path id="trail" d="${trail}"/><path id="tracks" d="${trail}"/><path id="lit" d="${path(now)}"/></svg>`;
     for (let n = 1; n <= last; n++) {
       const open = n === now || isDone(n) || DEBUG && !showing.get();   // 演出中は錠が要るので、デバッグでも閉じておく
-      html += `<button class="node${n === now ? ' now' : isDone(n) ? ' clear' : ''}${n === me ? ' on' : ''}" data-n="${n}" style="left:${x(n)}px;top:${y(n)}px" aria-label="${say('stage', { n })}${n !== now && isDone(n) ? ', ' + say('isDone') : open ? '' : ', ' + say('isLocked')}"${open ? '' : ' disabled'}>${n}${open ? '' : LOCK}</button>`;
+      html += `<button class="node${n === now ? ' now' : isDone(n) ? ' clear' : ''}${n === me ? ' on' : ''}" data-n="${n}" style="left:${x(n)}px;top:${y(n)}px" aria-label="${say('stage', { n })}${n !== now && isDone(n) ? ', ' + say('isDone') + (isSage(n) ? ', ' + say('sage') : '') : open ? '' : ', ' + say('isLocked')}"${open ? '' : ' disabled'}>${n}${open ? '' : LOCK}${isDone(n) && deep(n) ? `<i class="sage${n === fresh.get() ? ' fresh' : ''}">${medal(isSage(n))}</i>` : ''}</button>`;
     }
+    fresh.update(0);
     html += hero(me, { x, y });
     el.style.height = tall + 'px';
     el.innerHTML = html;
@@ -42,7 +45,7 @@ export function Road({ el, on, onUnmount, subscribe }: Context) {
 }
 
 export function Count({ el, subscribe }: Context) {
-  subscribe(road, () => { el.textContent = say('count', { n: frontier() - 1 }); });
+  subscribe(road, () => { el.innerHTML = `${say('count', { n: frontier() - 1 })}${sages() ? `<span aria-label="${say('sage')}: ${sages()}">${medal(true)}${sages()}</span>` : ''}`; });
 }
 
 export function Resume({ el, on, subscribe }: Context) {

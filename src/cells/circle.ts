@@ -45,7 +45,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
   const pos = (i: number) => `translate(${i % w * size}px,${Math.floor(i / w) * size}px)`;
 
   function layout() {
-    const side = Math.min(el.parentElement!.clientWidth, Math.max(270, innerHeight - 280));   // 操作ボタンまで1画面に収める
+    const side = Math.min(el.parentElement!.clientWidth, Math.max(270, innerHeight - (game.get()!.stage.top && game.get()!.done ? 316 : 280)));   // 操作ボタンまで1画面に収める
     size = Math.floor(side * (Math.max(w, h) > 2 ? .3 : .34));
     el.style.cssText = `width:${side}px;height:${side}px`;
     board.style.cssText = `width:${w * size}px;height:${h * size}px;--s:${size}px`;

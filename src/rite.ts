@@ -19,7 +19,7 @@ function finish(omen: HTMLElement, x: number, y: number, t: number, hit: number,
 }
 const FLASK = '<svg viewBox="-24 -40 48 60"><path d="M-6-34H6V-14Q20-8 18 6 14 18 0 18-14 18-18 6-20-8-6-14Z" fill="#e6f2dc" stroke="#2a1c22" stroke-width="3"/><path d="M-16-1Q-8-5 0-1T16-1Q19 14 0 15-19 14-16-1Z" fill="url(#glass)"/><path d="M-9-37H9V-30H-9Z" fill="url(#leaf-gold)" stroke="#2a1c22" stroke-width="2"/><path d="M-13 1Q-14-6-8-9" fill="none" stroke="#fff" stroke-width="2"/><circle cx="-6" cy="5" r="2.500" fill="#fff"/><circle cx="5" cy="8" r="1.800" fill="#fff"/></svg>';
 type Pick = (s: string) => HTMLElement[];
-type Play = (all: Pick, at: ReturnType<typeof T>, hit: number, room: { side: number; top: number; hand: number; open: number }) => void;
+type Play = (all: Pick, at: ReturnType<typeof T>, hit: number, room: { side: number; top: number; hand: number; open: number; late: boolean }) => void;
 interface Scene { hit: number; art: () => string; play: Play }
 const many = (tag: string, cls: string, n: number) => `<${tag} class="${cls}"></${tag}>`.repeat(n);
 const actor = (cls = '') => `<span class="hero actor ${cls}${$('me').classList.contains('left') ? ' left' : ''}">${figure}</span>`;
@@ -121,7 +121,7 @@ const GHOSTS = 5;
 const fuse: Scene = {
   hit: 4960,
   art: () => many('div', 'shock', 3) + actor() + [0, 1, 2].map(k => Array.from({ length: GHOSTS }, (_, g) => `<div class="gem" data-k="${k}" data-g="${g}">${g ? '' : sprite(L.el(k, k + 1))}</div>`).join('')).join('') + '<div class="orb"></div><div class="star"></div>' + many('i', 'shard', 26) + many('i', 'em', EMBERS) + `<svg class="bird" viewBox="-130 -130 260 260">${flyer()}</svg>`,
-  play(all, at, hit, { side, top, hand, open }) {
+  play(all, at, hit, { side, top, hand, open, late }) {
     const UP = 560, JOIN = 3700, FALL = 4040, M = 88, t = (ms: number) => ms / hit, wide = Math.min(1, (side - 22) / 94), peak = -Math.min(110, top - 34);
     act(all('.actor')[0], poses(at, [{ y: 5, at: 0 }, { y: 5, at: t(140), k: ' scale(1.14,.82)', ease: 'ease-out' }, { y: -14, at: t(320), k: ' scale(.94,1.1)', ease: 'ease-in' }, { y: 5, at: t(470), k: ' scale(1.08,.9)' }, { y: 5, at: t(620) }, { y: 5, at: t(980), k: ' rotate(-6deg)' }, { y: 5, at: t(1180), k: ' scale(1.08,.9)', ease: 'ease-out' }, { y: -12, at: t(1330), k: ' scale(.96,1.06)', ease: 'ease-in' }, { y: 5, at: t(1480) }, { y: 5, at: t(1800), k: ' rotate(7deg)' }, { y: 5, at: t(2150), k: ' rotate(-4deg)' }, { y: 5, at: t(2560), k: ' rotate(7deg)' }, { y: 5, at: t(3100), k: ' rotate(-6deg)' }, { y: 5, at: t(3600), k: ' scale(1.1,.88)', ease: 'ease-out' }, { y: -8, at: t(3760), k: ' scale(.94,1.1)' }, { y: 5, at: t(3910) }, { y: 6, at: t(FALL), k: ' scale(1.2,.76)', ease: 'ease-out' }, { y: 5, at: t(FALL + 140) }, ...SINK(t(4220))]), hit);
     // 自分のまわりを回りながら昇り、速くなって一点に集まる
@@ -137,19 +137,42 @@ const fuse: Scene = {
     all('.shard').forEach((e, k) => { const a = k * 2.4, d = 60 + k * 31 % 90; e.style.setProperty('--c', COLOR[k % 3]); act(e, [{ transform: at(0, peak), opacity: 1 }, { transform: at(Math.cos(a) * d, peak + Math.sin(a) * d, ' scale(.2)'), opacity: 0 }], 640, { delay: JOIN - 20, easing: OUT, fill: 'forwards' }); });
     cue('hop', 180); for (let k = 0; k < 3; k++) cue('gem', 330 + k * 130, L.el(k, k + 1));
     cue('wing', 560); cue('cry', 1500); cue('wing', 2300); cue('gather', JOIN - 1150); cue('merge', JOIN);
-    visit(all, at, 420, 3720, side, top, open);
+    visit(all, at, late ? 760 : 420, 3720, side, top, open);
     shock(all, at, FALL);
   },
 };
+
+// 地図のうち、いま画面に見えている火の鳥
+const perched = () => [...$('road').querySelectorAll<SVGElement>('.phoenix')].map(e => ({ e, r: e.getBoundingClientRect() })).filter(({ r }) => r.top + r.height * .75 > 0 && r.top + r.height * .25 < innerHeight);
+// 陣の気配に気づいて、画面の上へサッと飛び去る。ex は出ていく横の位置で、このあと戻ってくる所に合わせてある
+function flee({ e, r }: ReturnType<typeof perched>[number], ex: number) {
+  const N = 28, x = r.x + r.width / 2, y = r.y + r.height / 2, size = r.width / 300, dir = ex < x ? -1 : 1, ms = 640 + Math.max(0, Math.min(1, y / innerHeight)) * 260, start = .16;
+  const bend = (a: number, b: number, c: number, d: number, u: number) => (1 - u) ** 3 * a + 3 * (1 - u) ** 2 * u * b + 3 * (1 - u) * u * u * c + u ** 3 * d;
+  const way = (u: number) => [bend(x, x + dir * 50, ex - dir * 10, ex, u), bend(y, y + 34, y * .55, -170, u)] as const;
+  const rest = $('rite');
+  rest.insertAdjacentHTML('beforeend', `<svg class="bird" viewBox="-130 -130 260 260">${flyer()}</svg>` + many('i', 'em', 14));
+  const own = [...rest.children].slice(-15), [bird, ...embers] = own;
+  act(e, [{ opacity: 0 }, { opacity: 0 }], ms);
+  act(bird, [{ transform: `translate(${x}px,${y}px) scale(${size * dir},${size})`, opacity: 1, offset: 0, easing: 'ease-out' }, ...Array.from({ length: N + 1 }, (_, k): Keyframe => {   // 身を沈めてから、だんだん速く
+    const u = (k / N) ** 1.6, [px, py] = way(u), [ax, ay] = way(Math.max(0, u - .02)), [bx, by] = way(Math.min(1, u + .02)), grow = size * (1 + u * .35);
+    return { transform: `translate(${px}px,${py + (k ? 0 : 9)}px) rotate(${Math.atan2(by - ay, Math.abs(bx - ax)) * 48 * dir * Math.min(1, u * 5)}deg) scale(${grow * dir},${k ? grow : grow * .84})`, opacity: k < N ? 1 : 0, offset: start + (1 - start) * k / N, easing: 'linear' };
+  })], ms);
+  embers.forEach((q, k) => {
+    const v = (k + 1) / 16, [px, py] = way(v ** 1.6), dx = k * 7 % 17 - 8;
+    act(q, [{ transform: `translate(${px + dx}px,${py}px) scale(1.1)`, opacity: 1 }, { transform: `translate(${px + dx * 2.4}px,${py + 56}px) scale(.1)`, opacity: 0 }], 700, { delay: ms * (start + (1 - start) * v) + 30, easing: 'ease-out', fill: 'forwards' });
+  });
+}
 
 // n 問目の場面を始める。返り値は、円に入りきるまでの時間
 const SCENES: [Scene, land: number][] = [[fuse, 4070], [gather, 1720], [spin, 1940]];
 const ONLY: number | null = 0;                              // いまは、どの問題でも火の鳥の場面。null にすると、番号で3通りを順に見せる
 export function rite(omen: HTMLElement, n: number, x: number, y: number) {
-  const [{ hit, art, play }, land] = SCENES[ONLY ?? n % SCENES.length], side = Math.min(x, innerWidth - x);
+  const [{ hit, art, play }, land] = SCENES[ONLY ?? n % SCENES.length], side = Math.min(x, innerWidth - x), open = x < innerWidth / 2 ? -1 : 1, birds = perched();
   omen.querySelector('#rite')!.insertAdjacentHTML('beforeend', art());
   act($('me').firstElementChild!, [{ opacity: 0 }, { opacity: 0 }], hit + 400);   // 地図の自分は隠し、場面の中の自分を動かす
-  play(s => [...omen.querySelectorAll<HTMLElement>('#rite ' + s)], T(x, y), hit, { side, top: y, hand: $('me').classList.contains('left') ? -17 : 17, open: x < innerWidth / 2 ? -1 : 1 });
+  play(s => [...omen.querySelectorAll<HTMLElement>('#rite ' + s)], T(x, y), hit, { side, top: y, hand: $('me').classList.contains('left') ? -17 : 17, open, late: birds.length > 0 });
+  for (const b of birds) flee(b, x + side * .7 * open);
+  if (birds.length) cue('wing');
   finish(omen, x, y, land, hit, Math.max(.75, Math.min(1.3, side / 92)));
   return hit;
 }

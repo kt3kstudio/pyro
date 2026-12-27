@@ -18,6 +18,7 @@ export function shape(W: number, now: number) {
   const between = (a: number, b: number) => `M${x(a)} ${y(a)}` + Array.from({ length: b - a }, (_, k) => curve(a + k + 1)).join('');
   return { places, last, tall, x, y, path, step, between };
 }
+export const fresh = new Signal(0);                                 // いま解いた問題。地図に戻ったとき、賢者の解の印が押される
 export const node = (n: number) => $('road').querySelector<HTMLButtonElement>(`[data-n="${n}"]`);
 // 円を画面の下寄りに置き、これから進む先が広く見えるようにする
 export const look = (e: Element, behavior: ScrollBehavior = 'auto') => scrollTo({ top: e.getBoundingClientRect().top + scrollY - innerHeight * .62, behavior });

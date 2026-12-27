@@ -1,10 +1,11 @@
 // 問題の画面のうち、陣のまわりの部品
 import type { Context } from '@kt3k/cell';
-import { label, sprite } from '../elements.ts';
-import { asking, game, message, spoken } from '../game.ts';
+import { label, medal, sprite } from '../elements.ts';
+import { asking, faint, game, message, spoken } from '../game.ts';
 import { say } from '../i18n.ts';
 import { egg } from '../lore.ts';
 import * as L from '../logic.ts';
+import { isSage } from '../progress.ts';
 
 const EGG = `<svg viewBox="-20 -30 40 36" aria-hidden="true">${egg}</svg>`;
 
@@ -17,14 +18,20 @@ export function Goal({ el, subscribe }: Context) {
   subscribe(game, g => {
     if (!g || g.run === run) return;
     run = g.run;
-    const { goal, caught } = g.stage;
+    const { goal, caught, top } = g.stage;
     el.classList.toggle('fork', !!caught);
     el.innerHTML = caught
       ? `<div>${sprite(caught)}<b>${say('take')}</b>${say('only', { x: label(caught) })}</div><div>${EGG}<b>${say('free')}</b>${say('none')}</div>`
       : goal
       ? `${sprite(goal)}<div>${say('goal')}<b>${say('only', { x: label(goal) })}</b></div>`
       : `<div>${say('goal')}<b>${say('none')}</b>${say('noneSub')}</div>`;
+    if (top && g.done) el.insertAdjacentHTML('beforeend', `<p id="summit">${medal(isSage(g.no), top)}<span><b>${say('sage')}</b> ${say('summit', { n: top })}</span></p>`);   // 一度解いてから明かす
   });
+  subscribe(game, g => {                                   // 出した瞬間に、札の星も金になる
+    const star = el.querySelector('#summit .medal:not(.won)');
+    if (star && g && isSage(g.no)) star.outerHTML = medal(true, g.stage.top);
+  });
+  subscribe(faint, v => { el.classList.toggle('faint', v); });
 }
 
 export function Message({ el, subscribe }: Context) {

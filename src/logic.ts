@@ -5,6 +5,7 @@ export interface Stage {
   w: number;        // 横のマス数
   cells: number[];
   goal: number;     // 0 = 全部消す、それ以外 = その元素1つだけ残す
+  top?: number;     // 賢者の解。この盤面から作れる、一番大きい数字。これを1つだけ残せば、形は問わない
   caught?: number;  // 天球の終わりだけにある、もう1つの結末。この元素を残すと、鳥をつかまえたことになる
   tip?: 'tip1' | 'tip2' | 'tip3' | 'tip4' | 'tip5' | 'tip6' | 'tip7' | 'choose';     // 添える説明。文は locales にある
 }
@@ -67,8 +68,10 @@ export function moves(cells: number[], w: number): Move[] {
   return out;
 }
 
-// goal: 0 = 全部消す、それ以外 = その元素1つだけ残す
-export function isClear(cells: number[], goal: number): boolean {
+// goal: 0 = 全部消す、それ以外 = その元素1つだけ残す、top = 形は問わず、その数字を1つだけ残す
+export type Aim = number | { top: number };
+export function isClear(cells: number[], goal: Aim): boolean {
+  if (typeof goal === 'object') return count(cells) === 1 && cells.some(v => free(v) && num(v) === goal.top);
   return goal ? count(cells) === 1 && cells.includes(goal) : count(cells) === 0;
 }
 
@@ -102,7 +105,7 @@ export function ease(start: number[], w: number): Map<number, number> {
 }
 
 // 今の盤面からクリアまでの手順。なければ null
-export function solve(start: number[], w: number, goal: number): Move[] | null {
+export function solve(start: number[], w: number, goal: Aim): Move[] | null {
   const dead = new Set<string>();
   const go = (s: number[]): Move[] | null => {
     if (isClear(s, goal)) return [];
@@ -136,6 +139,8 @@ const FIXED: Stage[] = [
 
 // 1周は、10問ずつの世界が6つ
 export const LEG = 10, LAP = LEG * 6;
+// 賢者の解があるのは、都から先。鳥を放すかどうかを選ぶ問題にはない
+export const deep = (n: number) => n > LEG * 3 && n !== LAP;
 // n 問目の作り。易しさは周の終わりへ向けて下がり、世界の頭でひと息つき、終わりに山場が来る。2周目からは、難しめの範囲で同じ波を繰り返す
 interface Recipe { w: number; h: number; n: number; rocks: number; vines: number; quick: number; ease: number }
 const WAVE = [1.7, 1.1, 1, .9, .8, 1.5, 1, .85, .75, .6];
@@ -190,10 +195,11 @@ export function stage(n: number): Stage {
     const cells = board(rand, plan);
     if (cells.some((v, i) => v === ROCK && !cells[i - w])) continue;   // 岩には必ず元素が載っていて、遊びに関わる
     const ends = ease(cells, w);
+    if (deep(n) && ![...ends.keys()].some(v => v)) continue;   // 必ず何も残らない盤面には、賢者の解がない
     if (last) {                                            // 鳥をつかまえるほうが、放すよりも易しい
       const free = ends.get(0), [take, p] = [...ends].filter(([g]) => g).sort((a, b) => b[1] - a[1])[0] ?? [0, 0];
       if (free && p > free * 1.3 && miss(free) < gap) { gap = miss(free); best = { w, cells, goal: 0, caught: take, tip: 'choose' }; }
-    } else for (const [goal, p] of ends) if (fam(goal) < QUICK && vanish === !goal && miss(p) < gap) { gap = miss(p); best = { w, cells, goal }; }
+    } else for (const [goal, p] of ends) if (fam(goal) < QUICK && vanish === !goal && miss(p) < gap) { gap = miss(p); best = { w, cells, goal }; if (deep(n)) best.top = Math.max(...[...ends.keys()].map(v => v && num(v))); }
   }
   if (n === 6) best!.tip = 'tip5';                         // 岩がはじめて出る問題
   if (n === LEG + 2) best!.tip = 'tip6';                   // 蔦が、はじめて出る問題
