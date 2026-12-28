@@ -37,7 +37,8 @@ jobs:
   release:
     # Uploads must be built with Xcode 26 / the iOS 26 SDK or later
     # (App Store Connect requirement since April 2026).
-    runs-on: macos-26
+    # macos-26 runners were often out of capacity, so this picks Xcode 26 on macos-15.
+    runs-on: macos-15
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -58,8 +59,14 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v5
-      - name: Show Xcode
-        run: xcodebuild -version
+      - name: Use the newest Xcode 26
+        run: |
+          ls -d /Applications/Xcode*.app
+          xcode=$(ls -d /Applications/Xcode_26*.app | grep -iv beta | sort -V | tail -1)
+          if [ -z "$xcode" ]; then echo "::error::No Xcode 26 on this runner"; exit 1; fi
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+          xcodebuild -showsdks | grep iphoneos26
       - uses: actions/setup-node@v5
         with:
           node-version: 22
