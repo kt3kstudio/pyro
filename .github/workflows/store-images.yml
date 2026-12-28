@@ -40,6 +40,7 @@ jobs:
       DRY_RUN: ${{ inputs.dry_run }}
       FASTLANE_SKIP_UPDATE_CHECK: "1"
       FASTLANE_HIDE_GITHUB_ISSUES: "1"
+      SPACESHIP_SCREENSHOT_UPLOAD_TIMEOUT: "2"   # 分。Apple がエラーを返した画像を待つ時間。過ぎたら送り直す(元は20分)
       LC_ALL: C.UTF-8
     steps:
       - uses: actions/checkout@v5

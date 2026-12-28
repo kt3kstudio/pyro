@@ -19,6 +19,17 @@ def shots(kind, lang)
   files
 end
 
+# App Store にいまある画像を、手元の画像と、順番も含めて比べる。そろっていれば true
+def ios_match?(version, dir)
+  version.get_app_store_version_localizations.select { |l| IOS.value?(l.locale) }.map do |l|
+    mine = Dir[File.join(dir, l.locale, "*")].sort.map { |f| Digest::MD5.file(f).hexdigest }
+    all = l.get_app_screenshot_sets.flat_map { |s| s.app_screenshots || [] }
+    same = all.map(&:source_file_checksum) == mine && all.all?(&:complete?)
+    UI.message("#{l.locale}: #{all.size} images in the store#{same ? ', all up to date' : ', different from store/'} (#{all.map(&:file_name).join(', ')})")
+    same
+  end.then { |r| r.size == IOS.size && r.all? }
+end
+
 lane :ios_images do
   app_store_connect_api_key(key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"), key_content: ENV.fetch("ASC_KEY_P8"))
   Dir.mktmpdir do |dir|
@@ -29,6 +40,7 @@ lane :ios_images do
     if DRY
       app = Spaceship::ConnectAPI::App.find(APP) || UI.user_error!("#{APP} is not in App Store Connect yet")
       version = app.get_edit_app_store_version || UI.user_error!("No version that can be edited. Add one in App Store Connect first")
+      ios_match?(version, dir)
       images = Deliver::Loader.load_app_screenshots(dir, false)   # 大きさが合わなければ、ここで止まる
       UI.success("Dry run: #{images.size} images are ready for version #{version.version_string} (#{version.app_version_state})")
     else
@@ -37,6 +49,8 @@ lane :ios_images do
         skip_binary_upload: true, skip_metadata: true, skip_app_version_update: true,
         submit_for_review: false, run_precheck_before_submit: false
       )
+      version = Spaceship::ConnectAPI::App.find(APP).get_edit_app_store_version
+      UI.user_error!("The images in App Store Connect do not match store/. Run this again") unless ios_match?(version, dir)
     end
   end
 end
