@@ -41,8 +41,6 @@ class MainActivity : ComponentActivity() {
         webView = WebView(this)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
-        // 画面に触れる前から、ロゴやタイトルの音を鳴らせるようにする
-        webView.settings.mediaPlaybackRequiresUserGesture = BuildConfig.DEBUG && intent.hasExtra("probe")
         webView.settings.textZoom = 100 // 盤面に収まるように組んだ字の大きさを保つ
         webView.setBackgroundColor(getColor(R.color.night))
         webView.isVerticalScrollBarEnabled = false

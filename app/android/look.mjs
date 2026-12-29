@@ -38,7 +38,7 @@ console.log(await run(native('save.put', { json: 'kept' })));
 const kept = await run(native('save.get'));
 if (JSON.parse(kept).result !== 'kept') throw new Error(`save.get: ${kept}`);
 console.log('ok the native save comes back');
-const state = await audio(), want = process.env.WANT ?? 'running';
-console.log(`audio without a touch: ${state} (expected ${want})`);
+const state = await audio();
+console.log(`audio without a touch: ${state}`);     // Android の WebView は、元の設定のままで鳴る
 ws.close();
-if (state !== want) process.exit(1);
+if (state !== 'running') process.exit(1);
