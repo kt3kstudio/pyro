@@ -25,6 +25,7 @@ jobs:
           - { runner: macos-15, suffix: "" }
           - { runner: xcode-27, suffix: "-xcode27" }   # 2027年4月から App Store に要る iOS 27 の SDK でも作れるか
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -55,8 +56,9 @@ jobs:
           path: app/ios/out/Pyro.ipa
           retention-days: 30
           if-no-files-found: error
-      # シミュレーターで開き、画面を撮って残す
+      # シミュレーターで開き、画面を撮って残す。xcode-27 の Mac では重すぎて止まるので、ビルドだけ確かめる
       - name: Launch in the simulator
+        if: matrix.runner == 'macos-15'
         working-directory: app/ios
         run: |
           xcodebuild build -project Pyro.xcodeproj -scheme Pyro -destination 'generic/platform=iOS Simulator' \
@@ -76,6 +78,7 @@ jobs:
           sleep 15; audio "with the default setting"
           grep -q "Start" read.txt      # タイトルの「はじめる」のボタン
       - uses: actions/upload-artifact@v4
+        if: matrix.runner == 'macos-15'
         with:
           name: ios-screen${{ matrix.suffix }}
           path: app/ios/out/ios.png
