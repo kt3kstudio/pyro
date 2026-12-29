@@ -1,5 +1,5 @@
 # store/ の画像を App Store と Google Play の掲載情報に登録する。.github/workflows/store-images.yml から動かす
-# 画像を入れ替える。Google Play では、空の文章も store/listing から埋める。アプリ本体、価格、審査への提出には触らない
+# 画像を入れ替える。空の文章は store/listing から埋める。アプリ本体、価格、審査への提出には触らない
 require "supply"
 require "supply/options"
 require "deliver"
@@ -11,6 +11,7 @@ APP = "io.github.kt3kstudio.pyro"
 STORE = File.expand_path("..", __dir__)
 DRY = ENV["DRY_RUN"] == "true"                             # 何も変えずに、鍵、登録先、画像だけを確かめる
 IOS = { "ja" => "ja", "en" => "en-US" }.freeze             # store/ のフォルダー名 => ストアでの言語の名前
+SUPPORT = "https://github.com/kt3kstudio/pyro/issues"
 PLAY = { "ja" => "ja-JP", "en" => "en-US" }.freeze
 
 def shots(kind, lang)
@@ -30,6 +31,25 @@ def ios_match?(version, dir)
   end.then { |r| r.size == IOS.size && r.all? }
 end
 
+# App Store で空の項目だけを store/listing の文章で埋める。書いてあるものは変えない。空のまま残った項目の数を返す
+def ios_text(app, version, dry)
+  text = ->(l, f) { File.read(File.join(STORE, "listing", PLAY[IOS.key(l.locale)], "#{f}.txt")).strip }
+  fill = lambda do |all, fields|
+    (IOS.values - all.map(&:locale)).each { |l| UI.important("#{l}: not in App Store Connect yet, so no text was filled in") }
+    all.select { |l| IOS.value?(l.locale) }.sum do |l|
+      empty = fields.select { |f, _| l.send(f).to_s.strip.empty? }
+      UI.message("#{l.locale}: #{(fields.keys - empty.keys).map { |f| "#{f} is there" }.push(*empty.keys.map { |f| "#{f} is empty" }).join(', ')}")
+      l.update(attributes: empty.to_h { |f, v| [f, v.call(l)] }) unless dry || empty.empty?
+      empty.size
+    end
+  end
+  info = app.fetch_edit_app_info || UI.user_error!("No app information that can be edited")
+  fill.call(info.get_app_info_localizations, { subtitle: ->(l) { text.call(l, "subtitle") } }) +
+    fill.call(version.get_app_store_version_localizations, {
+      description: ->(l) { text.call(l, "full_description") }, keywords: ->(l) { text.call(l, "keywords") }, support_url: ->(_) { SUPPORT }
+    })
+end
+
 lane :ios_images do
   app_store_connect_api_key(key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"), key_content: ENV.fetch("ASC_KEY_P8"))
   Dir.mktmpdir do |dir|
@@ -41,6 +61,7 @@ lane :ios_images do
       app = Spaceship::ConnectAPI::App.find(APP) || UI.user_error!("#{APP} is not in App Store Connect yet")
       version = app.get_edit_app_store_version || UI.user_error!("No version that can be edited. Add one in App Store Connect first")
       ios_match?(version, dir)
+      ios_text(app, version, true)
       images = Deliver::Loader.load_app_screenshots(dir, false)   # 大きさが合わなければ、ここで止まる
       UI.success("Dry run: #{images.size} images are ready for version #{version.version_string} (#{version.app_version_state})")
     else
@@ -49,8 +70,12 @@ lane :ios_images do
         skip_binary_upload: true, skip_metadata: true, skip_app_version_update: true,
         submit_for_review: false, run_precheck_before_submit: false
       )
-      version = Spaceship::ConnectAPI::App.find(APP).get_edit_app_store_version
+      app = Spaceship::ConnectAPI::App.find(APP)
+      version = app.get_edit_app_store_version
       UI.user_error!("The images in App Store Connect do not match store/. Run this again") unless ios_match?(version, dir)
+      ios_text(app, version, false)
+      UI.user_error!("Some text is still empty in App Store Connect") unless ios_text(app, version, true).zero?
+      UI.success("Updated the images and the empty texts on App Store Connect")
     end
   end
 end

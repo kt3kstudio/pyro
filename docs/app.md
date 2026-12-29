@@ -60,9 +60,10 @@ cd app/ios && xcodegen generate && open Pyro.xcodeproj         # Mac と Xcode
 `store images` を Actions から動かす。登録先(両方、iOS、Android)を選べる。`確かめるだけ` を付けたまま動かすと、鍵、登録先、画像だけを確かめ、ストアの中身は変えない。まずこれを通してから、外して動かす。
 
 - 日本語と英語の画像を、`store/` の中身で丸ごと入れ替える。アプリ本体と審査への提出には触らない
+- App Store では、サブタイトル、説明、キーワード、サポート URL のうち空の項目だけを、`store/listing/` の文章で埋める(説明は Google Play と同じ文)。アプリ名は変えない
 - Google Play では、題名や説明が空の項目だけを `store/listing/` の文章で埋める。日本語の欄がなければ作る。ストアで書いた文章は上書きしない
 - 中身は `store/fastlane/Fastfile`。言語を足すときは、`scripts/store.ts` の `TEXT` と `FONT`、Fastfile の `IOS` と `PLAY` に足す
-- **iOS**: App Store Connect に、まだ公開していない編集中の版が要る。最初の版はアプリを作るとできる。英語の欄がなければ画像と一緒に作られるので、審査に出す前に英語の文章も入れる
+- **iOS**: App Store Connect に、まだ公開していない編集中の版が要る。最初の版はアプリを作るとできる。英語の欄がなければ画像と一緒に作られ、文章も入る
 - **Android**: 先に Play Console でアプリを作り、`android release` の `Pyro.aab` を一度手で上げておく(内部テストでよい)
 - 公開後の Android では、登録した画像がそのまま Google の審査に回り、通ると公開される。止めておきたいときは、Play Console の「公開の管理」を有効にする
 
