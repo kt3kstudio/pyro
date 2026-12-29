@@ -10,5 +10,8 @@ node app/android/look.mjs; ok=$?
 adb exec-out screencap -p > android-title.png
 adb logcat -d > android-log.txt
 echo "tile memory warnings: $(grep -c 'tile memory limits' android-log.txt)"
+# 比べるため、WebView の元の設定でも開く
+adb shell am force-stop "$id"; adb shell am start -W -n "$id/.MainActivity" --es probe 1; sleep 15
+WANT=suspended node app/android/look.mjs || ok=1
 if grep -E "FATAL EXCEPTION|chromium.*Uncaught" android-log.txt; then exit 1; fi
 exit $ok

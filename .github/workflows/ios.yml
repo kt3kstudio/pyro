@@ -68,6 +68,11 @@ jobs:
           sleep 25
           xcrun simctl io "$id" screenshot out/ios.png
           swift read.swift out/ios.png | tee read.txt
+          audio() { echo "audio $1: $(cat "$(xcrun simctl get_app_container "$id" io.github.kt3kstudio.pyro data)/Documents/audio.txt")"; }
+          audio "without a touch"
+          xcrun simctl terminate "$id" io.github.kt3kstudio.pyro
+          SIMCTL_CHILD_PROBE_GESTURE=1 xcrun simctl launch "$id" io.github.kt3kstudio.pyro
+          sleep 15; audio "with the default setting"
           grep -q "Start" read.txt      # タイトルの「はじめる」のボタン
       - uses: actions/upload-artifact@v4
         with:

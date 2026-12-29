@@ -40,6 +40,13 @@ final class Shell: NSObject, WKNavigationDelegate {
         let root = Bundle.main.url(forResource: "dist", withExtension: nil)!
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(GawaSchemeHandler(root: root), forURLScheme: "app")
+        // 画面に触れる前から、ロゴやタイトルの音を鳴らせるようにする。WebView を作る前に決めておく
+        config.mediaTypesRequiringUserActionForPlayback = []
+        #if DEBUG
+            if ProcessInfo.processInfo.environment["PROBE_GESTURE"] != nil { config.mediaTypesRequiringUserActionForPlayback = .all }
+            config.userContentController.addUserScript(WKUserScript(source: Probe.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            config.userContentController.add(Probe(), name: "probe")
+        #endif
         webView = WKWebView(frame: .zero, configuration: config)
         bridge = GawaBridge(allowedOrigins: [Shell.origin])
         super.init()
@@ -78,3 +85,17 @@ final class Shell: NSObject, WKNavigationDelegate {
         webView.reload()
     }
 }
+
+#if DEBUG
+    /// CI 用。触れずに音が動き出したかを、ファイルに残す
+    final class Probe: NSObject, WKScriptMessageHandler {
+        static let script = """
+            { const A = AudioContext; let c; window.AudioContext = class extends A { constructor(...a) { super(...a); c = this; } };
+              setInterval(() => webkit.messageHandlers.probe.postMessage(c ? c.state + ' ' + c.currentTime.toFixed(1) : 'none'), 1000); }
+            """
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            try? "\(message.body)".write(to: dir.appendingPathComponent("audio.txt"), atomically: true, encoding: .utf8)
+        }
+    }
+#endif

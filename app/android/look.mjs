@@ -19,6 +19,17 @@ const until = async (what, expression) => {
   throw new Error(`never: ${what}`);
 };
 let call = 900000;                                         // ページが使う番号と重ならないように
+// 読み直し、画面に触れないまま音が動き出すかを見る
+const send = (method, params = {}) => new Promise(done => { const me = ++n; ws.addEventListener('message', e => { if (JSON.parse(e.data).id === me) done(); }); ws.send(JSON.stringify({ id: me, method, params })); });
+const audio = async () => {
+  await send('Page.enable');
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const A = AudioContext; window.AudioContext = class extends A { constructor(...a) { super(...a); window.heard = this; } }; }` });
+  await send('Page.reload');
+  await new Promise(r => setTimeout(r, 2000));
+  await until('the game asks for sound', '!!window.heard');
+  await new Promise(r => setTimeout(r, 5000));
+  return run('heard.state');
+};
 const native = (method, params = null) => { const id = ++call; return `new Promise(done => { gawa.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id === ${id}) done(e.data); }); gawa.postMessage('${JSON.stringify({ gawa: 1, id, method, params })}'); })`; };
 console.log(await run('[navigator.userAgent, location.href, navigator.languages, innerWidth, innerHeight, devicePixelRatio].join(" | ")'));
 await until('the title is ready', `document.querySelector('#start') && !document.querySelector('#start').disabled`);
@@ -27,4 +38,7 @@ console.log(await run(native('save.put', { json: 'kept' })));
 const kept = await run(native('save.get'));
 if (JSON.parse(kept).result !== 'kept') throw new Error(`save.get: ${kept}`);
 console.log('ok the native save comes back');
+const state = await audio(), want = process.env.WANT ?? 'running';
+console.log(`audio without a touch: ${state} (expected ${want})`);
 ws.close();
+if (state !== want) process.exit(1);
