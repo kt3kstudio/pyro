@@ -1,0 +1,45 @@
+name: store info
+
+# App Store の審査に出す前に答える項目(カテゴリ、年齢区分、価格、配信する国など)のうち、空のものだけを埋める。
+# 値は store/fastlane/Fastfile にある。審査には出さない。手動で動かす。docs/app.md を参照
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "確かめるだけ(今の値と、入れる予定の値を見る)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: store-images
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      REVIEW_FIRST_NAME: ${{ secrets.REVIEW_FIRST_NAME }}
+      REVIEW_LAST_NAME: ${{ secrets.REVIEW_LAST_NAME }}
+      REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
+      REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_GITHUB_ISSUES: "1"
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: store
+      - name: Fill in the empty answers
+        working-directory: store
+        run: bundle exec fastlane ios_info

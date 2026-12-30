@@ -72,3 +72,11 @@ Android は鍵を使わない。[kt3kstudio/iac](https://github.com/kt3kstudio/i
 - アプリ情報の閲覧
 - ストアでの表示の管理
 - 未公開のアプリの編集、削除(アプリを公開するまで。ないと、最後の検証で断られる)
+
+## 審査に出す前の答え
+
+Actions の `store info` で、App Store Connect の項目のうち空のものだけを埋める。値は `store/fastlane/Fastfile` にまとめてある。最初は「確かめるだけ」が選ばれていて、今の値と入れる予定の値が見られる。審査には出さない。
+
+- 埋める: カテゴリ、著作権、コンテンツの権利、プライバシーポリシーの URL、年齢区分、価格(無料)、配信する国、審査用の連絡先、ビルド
+- 連絡先は個人の情報なので、Secrets の `REVIEW_FIRST_NAME`、`REVIEW_LAST_NAME`、`REVIEW_PHONE`(`+81` から)、`REVIEW_EMAIL` に入れる
+- API キーでは答えられないので、画面で入れる: 「App のプライバシー」の質問(「データを収集しない」)、EU のデジタルサービス法の申告

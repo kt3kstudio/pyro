@@ -3,6 +3,7 @@
 require "supply"
 require "supply/options"
 require "deliver"
+require "deliver/upload_price_tier"
 require "tmpdir"
 
 opt_out_usage
@@ -78,6 +79,80 @@ lane :ios_images do
       UI.success("Updated the images and the empty texts on App Store Connect")
     end
   end
+end
+
+# 審査に出す前に App Store Connect で答える項目。空のものだけ埋め、入っているものは変えない
+CATEGORY = { primary_category_id: "GAMES", primary_subcategory_one_id: "GAMES_PUZZLE" }.freeze
+COPYRIGHT = "2026 kt3k studio"
+PRIVACY = "https://kt3kstudio.github.io/pyro/privacy.html"
+RIGHTS = "DOES_NOT_USE_THIRD_PARTY_CONTENT"
+NOT_SOLD_IN = %w[CHN].freeze                               # 中国本土は、配信に別の届け出が要る
+AGE = {                                                    # 土の中のどくろや竜が出るので、「怖い表現」だけ「まれ」と答える
+  horror_or_fear_themes: "INFREQUENT",
+  **%i[alcohol_tobacco_or_drug_use_or_references contests gambling_simulated guns_or_other_weapons mature_or_suggestive_themes
+       medical_or_treatment_information profanity_or_crude_humor sexual_content_graphic_and_nudity sexual_content_or_nudity
+       violence_cartoon_or_fantasy violence_realistic violence_realistic_prolonged_graphic_or_sadistic].to_h { |k| [k, "NONE"] },
+  **%i[advertising age_assurance dating_and_relationships gambling health_or_wellness_topics loot_box messaging_and_chat parental_controls
+       shared_location social_media social_media_age_restricted unrestricted_web_access user_generated_content].to_h { |k| [k, false] }
+}.freeze
+
+lane :ios_info do
+  api = Spaceship::ConnectAPI
+  app_store_connect_api_key(key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"), key_content: ENV.fetch("ASC_KEY_P8"))
+  app = api::App.find(APP) || UI.user_error!("#{APP} is not in App Store Connect yet")
+  version = app.get_edit_app_store_version || UI.user_error!("No version that can be edited")
+  info = app.fetch_edit_app_info || UI.user_error!("No app information that can be edited")
+  # 今の値があれば見せるだけ。なければ、これから入れる値を見せて、入れる
+  none = ->(&get) { get.call rescue ($!.message == "No data" ? nil : raise) }   # まだ中身がないものを読むと、fastlane はエラーにする
+  item = lambda do |name, now, plan, &write|
+    next UI.message("#{name}: #{now} (left as it is)") unless now.to_s.strip.empty?
+    UI.message("#{name}: empty -> #{plan}")
+    write.call unless DRY
+  end
+
+  item.call("category", [info.primary_category&.id, info.primary_subcategory_one&.id].compact.join(" / "), CATEGORY.values.join(" / ")) { info.update_categories(category_id_map: CATEGORY) }
+  item.call("copyright", version.copyright, COPYRIGHT) { version.update(attributes: { copyright: COPYRIGHT }) }
+  item.call("content rights", app.content_rights_declaration, RIGHTS) { app.update(attributes: { content_rights_declaration: RIGHTS }) }
+  info.get_app_info_localizations.each do |l|
+    item.call("privacy policy (#{l.locale})", l.privacy_policy_url, PRIVACY) { l.update(attributes: { privacy_policy_url: PRIVACY }) }
+  end
+
+  age = info.fetch_age_rating_declaration
+  blank = AGE.select { |k, _| age.send(k).nil? }
+  item.call("age rating", blank.empty? ? "answered" : "", "#{blank.size} answers, not NONE or false: #{blank.reject { |_, v| [false, "NONE"].include?(v) }}") { age.update(attributes: blank) }
+
+  schedule = app.fetch_app_price_schedule
+  prices = schedule ? schedule.get_manual_prices : []
+  item.call("price", prices.empty? ? "" : "#{schedule.base_territory&.id} #{prices.map { |x| x.app_price_point&.customer_price }.join(', ')}", "free (base JPN)") do
+    Deliver.cache[:app] = app
+    Deliver::UploadPriceTier.new.upload({ price_tier: 0, price_base_territory: "JPN" })
+  end
+
+  sold = api.get_app_availability_v2(app_id: app.id)
+  sold = sold.first if sold.is_a?(Array)
+  places = sold ? api.get_app_territory_availabilities(app_availability_id: sold.id).all_pages.flat_map(&:to_models) : []
+  all = sold ? [] : api::Territory.all.map(&:id)
+  item.call("countries", sold ? "#{places.count(&:available)} of #{places.size}, not in: #{places.reject(&:available).map { |x| x.territory&.id }.join(' ')}" : "", "#{(all - NOT_SOLD_IN).size} of #{all.size}, not in: #{NOT_SOLD_IN.join(' ')}") do
+    api.post_app_availability_v2(app_id: app.id, territories: all.to_h { |t| [t, !NOT_SOLD_IN.include?(t)] })
+  end
+
+  # 審査担当者からの連絡先。個人の情報なので、Secrets から渡し、ログには出さない
+  contact = { contact_first_name: "REVIEW_FIRST_NAME", contact_last_name: "REVIEW_LAST_NAME", contact_phone: "REVIEW_PHONE", contact_email: "REVIEW_EMAIL" }.transform_values { |k| ENV[k].to_s.strip }
+  review = none.call { version.fetch_app_store_review_detail }
+  if contact.value?("") && review&.contact_email.to_s.empty?
+    UI.important("review contact: empty, and the REVIEW_* secrets are not set")
+  else
+    item.call("review contact", review&.contact_email.to_s.empty? ? "" : "there", "from the secrets") do
+      full = { **contact, demo_account_required: false, notes: "Pyro is a single-player offline puzzle. There is no account, no purchase and no network access." }
+      review ? review.update(attributes: full) : version.create_app_store_review_detail(attributes: full)
+    end
+  end
+
+  build = none.call { version.get_build }
+  newest = api::Build.all(app_id: app.id, version: version.version_string, processing_states: "VALID", limit: 1).first
+  item.call("build", build&.version, newest ? newest.version : "none is ready yet") { version.select_build(build_id: newest.id) if newest }
+  UI.message("release after approval: #{version.release_type}")
+  UI.success(DRY ? "Dry run: nothing was changed" : "Filled in the empty answers. Nothing was submitted for review")
 end
 
 # fastlane の upload_to_play_store は、画像だけでも、製品版のリリースがないと止まる。そこを通らずに画像を上げる
