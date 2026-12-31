@@ -90,8 +90,8 @@ final class Shell: NSObject, WKNavigationDelegate {
     /// CI 用。触れずに音が動き出したかを、ファイルに残す
     final class Probe: NSObject, WKScriptMessageHandler {
         static let script = """
-            { const A = AudioContext; let c; window.AudioContext = class extends A { constructor(...a) { super(...a); c = this; } };
-              setInterval(() => webkit.messageHandlers.probe.postMessage(c ? c.state + ' ' + c.currentTime.toFixed(1) : 'none'), 1000); }
+            { const A = AudioContext; let c, n = 0; window.AudioContext = class extends A { constructor(...a) { super(...a); c = this; n++; } };
+              setInterval(() => webkit.messageHandlers.probe.postMessage(c ? c.state + ' ' + c.currentTime.toFixed(1) + ' made ' + n : 'none'), 1000); }
             """
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
