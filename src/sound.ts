@@ -139,7 +139,12 @@ export const SOUNDS = {
   ready: ({ pluck }) => [7, 12].forEach((n, k) => pluck(k * .09, note(n), .2, .8)),
 
   // タイトル。工房が組み上がり、大釜が火を噴く
-  logo: ({ bell, tone }) => { bell(0, note(-12), .16, 2.2); [-12, -5, 4].forEach(n => tone(0, note(n), 1.8, .06, { type: 'triangle', attack: .5, wet: .7 })); },
+  // 最初に鳴る音。低い鐘だけだと小さなスピーカーで消えるので、上の鐘と鈴も重ねる
+  logo: ({ bell, tone, chime }) => {
+    bell(0, note(-12), .26, 2.4); bell(0, note(0), .24, 2.4);
+    [-12, -5, 4, 12, 19].forEach(n => tone(0, note(n), 1.9, .085, { type: 'triangle', attack: .5, wet: .7 }));
+    [12, 19, 24].forEach((n, k) => chime(.34 + k * .13, note(n), .075, 1.3));
+  },
   stone: ({ noise, thud }) => { noise(0, 240, .45, .3, { type: 'lowpass', to: 90, attack: .12 }); thud(.36, 80, .34, .2); },
   beam: ({ thud, wood }) => { thud(0, 100, .4, .18); wood(.02, 300, .16); },
   slide: ({ noise, wood }) => { noise(0, 700, .22, .13, { to: 1300, attack: .08 }); wood(.21, 340, .2); },
@@ -155,7 +160,7 @@ export const SOUNDS = {
 export type Sound = keyof typeof SOUNDS;
 // 音ごとの大きさの調整。書き出して測った大きさを、役目に合わせてそろえてある
 const GAIN: Partial<Record<Sound, number>> = {
-  tap: 4, drop: 4, pick: 1.4, vanish: 1.7, gather: 1.3, thread: 1.8, rattle: 3.2, step: 2, hop: 2.2, pop: 3, scroll: 1.9, flap: 2.2, peg: 2.8, page: 1.9,
+  logo: .65, tap: 4, drop: 4, pick: 1.4, vanish: 1.7, gather: 1.3, thread: 1.8, rattle: 3.2, step: 2, hop: 2.2, pop: 3, scroll: 1.9, flap: 2.2, peg: 2.8, page: 1.9,
   wing: 2.3, cry: 1.5, ring: 2, set: 2, beam: 1.6, slide: 1.8, clink: 3, whistle: 1.6, fire: 3, splash: 1.5, puff: 2.2, stow: 1.4,
 };
 export const perform = (d: Desk, name: Sound, v = 0, t = d.c.currentTime + .005) => { SOUNDS[name](kit(d, t, GAIN[name]), v); };
