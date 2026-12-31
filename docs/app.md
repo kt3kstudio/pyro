@@ -43,7 +43,7 @@ cd app/ios && xcodegen generate && open Pyro.xcodeproj         # Mac と Xcode
 | `store images` | `store/` の画像を、App Store と Google Play の掲載情報に登録する | iOS は上の `ASC_*` の3つ。Android は不要 |
 
 - iOS は、先に Apple Developer の Identifiers に ID を登録し、App Store Connect でアプリを作っておく。API キーの権限は Admin
-- Android のアップロード鍵は `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000` で一度だけ作る。リポジトリには入れない
+- Android のアップロード鍵は、[Google Cloud Shell](https://shell.cloud.google.com) で `bash <(curl -fsSL https://raw.githubusercontent.com/kt3kstudio/pyro/main/app/android/make-key.sh)` を一度だけ動かして作る(スマホのブラウザでもできる)。4つの Secrets まで入る。リポジトリには入れない。なくしたときは、Play Console からアップロード鍵を取り替えられる
 - プライバシーポリシーの URL は https://kt3kstudio.github.io/pyro/privacy.html 。データの収集は「なし」と答える
 - ライセンスの表記は `public/licenses.txt`。アプリにも同梱され、方針とあわせてタイトルの下のボタンから読める。方針を変えるときは `public/privacy.html` と `src/locales/*.ts` の `privacyText` をそろえる
 - アイコンは `scripts/icon.ts` がゲームの絵から作る。Play Store 用は `store/icon-512.png`
