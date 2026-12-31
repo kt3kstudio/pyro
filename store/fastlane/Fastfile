@@ -191,3 +191,21 @@ lane :android_images do
     PlayImages.new.run(PLAY.values)
   end
 end
+
+# 署名した Pyro.aab を内部テストに上げる。まだ公開していないアプリでは下書きしか作れないので、その場合は下書きで残す
+lane :android_internal do
+  upload = lambda do |status|
+    upload_to_play_store(
+      package_name: APP, json_key: ENV.fetch("GOOGLE_APPLICATION_CREDENTIALS"), aab: ENV.fetch("AAB"), track: "internal", release_status: status,
+      skip_upload_apk: true, skip_upload_metadata: true, skip_upload_changelogs: true, skip_upload_images: true, skip_upload_screenshots: true
+    )
+    UI.success("Internal testing: #{status}")
+  end
+  begin
+    upload.call("completed")
+  rescue StandardError => e
+    raise unless e.message.match?(/draft/i)
+    UI.important("#{e.message.lines.first.strip} -> trying again as a draft")
+    upload.call("draft")
+  end
+end

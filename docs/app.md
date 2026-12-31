@@ -39,7 +39,7 @@ cd app/ios && xcodegen generate && open Pyro.xcodeproj         # Mac と Xcode
 | ワークフロー | すること | Secrets |
 | --- | --- | --- |
 | `ios release` | 署名して App Store Connect に上げる。TestFlight に出る | `ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_P8`、`APPLE_TEAM_ID` |
-| `android release` | 署名した `Pyro.aab` を成果物に残す。Play Console から手で上げる | `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` |
+| `android release` | 署名した `Pyro.aab` を成果物に残し、Google Play の内部テストに上げる。公開前のアプリでは下書きになるので、Play Console で公開を押す | `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` |
 | `store images` | `store/` の画像を、App Store と Google Play の掲載情報に登録する | iOS は上の `ASC_*` の3つ。Android は不要 |
 
 - iOS は、先に Apple Developer の Identifiers に ID を登録し、App Store Connect でアプリを作っておく。API キーの権限は Admin
@@ -71,6 +71,7 @@ Android は鍵を使わない。[kt3kstudio/iac](https://github.com/kt3kstudio/i
 
 - アプリ情報の閲覧
 - ストアでの表示の管理
+- テストトラックへのアプリのリリース(`android release` で使う)
 - 未公開のアプリの編集、削除(アプリを公開するまで。ないと、最後の検証で断られる)
 
 ## 審査に出す前の答え
