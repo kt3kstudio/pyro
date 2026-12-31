@@ -176,18 +176,34 @@ export function toggle() {
 }
 
 let c: AudioContext | undefined, d: Desk | undefined, waking: Promise<void> | undefined;
-// ブラウザは、画面に一度触れるまで音を出させない。触れた時に起こす。電話などで止められた後も、次に触れれば戻る
+let born = 0, ran = false, back = false, seen = { time: -1, at: 0 };
+function drop() { c?.close().catch(() => {}); c = d = waking = undefined; }
+// iPhone では、裏に回って戻ったり電話が来たりすると、「動いている」と言いながら時計が止まって無音になったり、止まったまま起きなかったりする
+function stuck() {
+  if (!c) return false;
+  const now = performance.now();
+  if (c.state !== 'running') return ran && now - born > 1000;
+  ran = true;
+  if (c.currentTime !== seen.time) { seen = { time: c.currentTime, at: now }; return false; }
+  return now - seen.at > 500;
+}
+// ブラウザは、画面に一度触れるまで音を出させない。触れた時に起こす。起きないものは捨てて、作り直す
 function wake() {
-  if (!sounding.get() || c?.state === 'running') return;
-  try { c ??= new AudioContext(); d ??= desk(c); waking = c.resume().catch(() => {}); } catch {}
+  if (!sounding.get()) return;
+  if (stuck()) drop();
+  if (c?.state === 'running') return;
+  try {
+    if (!c) { c = new AudioContext(); d = desk(c); born = performance.now(); seen = { time: -1, at: 0 }; }
+    waking = c.resume().catch(() => {});
+  } catch {}
 }
 export function play(name: Sound, v = 0) {
   if (!sounding.get() || document.hidden) return;
-  if (!c) wake();
+  if (!c || stuck()) wake();
   if (!d) return;
   if (c!.state === 'running') return perform(d, name, v);
-  const asked = performance.now();                         // 起きるのを待っている間の音は、間に合えば鳴らす
-  waking?.then(() => { if (c!.state === 'running' && performance.now() - asked < 200) perform(d!, name, v); });
+  const asked = performance.now(), mine = c!, desk = d;    // 起きるのを待っている間の音は、間に合えば鳴らす
+  waking?.then(() => { if (mine === c && mine.state === 'running' && performance.now() - asked < 200) perform(desk, name, v); });
 }
 // いま鳴っている音を、すっと消す。長い音を残したまま場面がとばされたとき用
 export function hush() {
@@ -198,8 +214,11 @@ export function hush() {
   d = desk(c);
 }
 export function listen() {
-  for (const n of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, wake, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) c?.suspend(); else if (c && sounding.get()) waking = c.resume().catch(() => {}); });
+  // 戻って最初に触れた時は、動いているように見えても作り直す。見分けのつかない無音があるため
+  const touch = () => { if (back) { back = false; drop(); } wake(); };
+  for (const n of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, touch, { capture: true, passive: true });
+  // 裏に回ったら捨て、戻ったら新しく作る
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { back ||= !!c; drop(); } else if (back) wake(); });
   // 自分の音を持たないボタンは、どれも同じ音
   document.addEventListener('click', e => { if ((e.target as Element).closest?.('button:not(.tile,.mute,#helper,#again,#tale button)')) play('tap'); });
 }
