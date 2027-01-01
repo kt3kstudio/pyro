@@ -54,7 +54,12 @@ async function sceneClear(goal: number, word: 'caught' | 'freed' | 'sated' | 'sa
   fx.innerHTML = '<div class="wave"></div>'.repeat(3) + '<div class="spark"></div>'.repeat(22) + `<div id="banner">${say(word)}</div>`
     + (top ? `<div id="reach">${medal(sage !== 'open', top)}<span>${say(sage === 'open' ? 'reach' : 'peak', { n: top })}${sage === 'open' && !sages() ? `<small>${say('later')}</small>` : ''}</span></div>` : '');
   for (const e of $('board').querySelectorAll('.well,.way,.rock')) act(e, { opacity: [1, .12] }, 500);
-  const t = word === 'sated' ? null : $('board').querySelector<HTMLElement>('.tile:not(.gone)');
+  const t = word === 'sated' ? null : $('board').querySelector<HTMLElement>('.tile:not(.gone,.egg)');
+  const shell = $('board').querySelector<HTMLElement>('.tile.egg');
+  if (shell) {                                             // 試作。卵は、残った元素の上で温まる
+    shell.style.zIndex = '6';
+    act(shell, { transform: [shell.style.transform, `translate(${(w - 1) / 2 * size}px,${((h - 1) / 2 - .62) * size}px) scale(1.25)`] }, 700, { easing: 'cubic-bezier(.3,1.4,.5,1)' });
+  }
   if (word === 'sated') {                                  // 満腹の竜が炎を吹き、残った元素は闇に沈む
     for (const e of $('board').querySelectorAll('.tile')) act(e, { opacity: [1, .1] }, 500);
     act($('dragon'), [{ transform: 'none' }, { transform: 'translate(10%,30%) rotate(-7deg) scale(1.5)', offset: .3 }, { transform: 'translate(14%,34%) rotate(4deg) scale(1.7)', offset: .5 }, { transform: 'translate(12%,32%) scale(1.6)', offset: .85 }, { transform: 'none' }], 2300);

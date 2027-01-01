@@ -2,8 +2,9 @@
 import { say, words } from './i18n.ts';
 import { flat, ink, oval } from './ink.ts';
 import * as L from './logic.ts';
+import { egg } from './lore.ts';
 
-export const label = (v: number) => say('label', { s: words.shapes[L.fam(v)], n: L.num(v) });
+export const label = (v: number) => v === L.EGG ? '卵' : say('label', { s: words.shapes[L.fam(v)], n: L.num(v) });
 
 export const COLOR = ['#ffc94d', '#ff7070', '#54dcb8', '#d5deee'];
 type Spot = [r: number, turn: number];                     // 中心からの距離と、上から時計回りの角度（1で一周）
@@ -72,6 +73,7 @@ export const medal = (won: boolean, n?: number) => `<svg viewBox="-40 -40 80 80"
 // 両方消えるときの予告。光だけが残る
 export const NOTHING = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="40" fill="#17131f" stroke="#e9e2ff" stroke-width="4" stroke-dasharray="9 8"/><path d="M0-24L5-5 24 0 5 5 0 24-5 5-24 0-5-5Z" fill="#e9e2ff"/></svg>';
 export function sprite(v: number): string {
+  if (v === L.EGG) return `<svg viewBox="-17 -18 34 34" aria-hidden="true">${egg}</svg>`;
   const f = L.fam(v);
   return `<svg viewBox="-40 -40 80 80" aria-hidden="true">${STONES[f]}<text y="12.5" text-anchor="middle" style="font-variant-numeric:lining-nums" font-family="'Grenze Gotisch',serif" font-weight="700" font-size="42" fill="${COLOR[f]}">${L.num(v)}</text>${L.tied(v) ? VINES : ''}</svg>`;
 }

@@ -1,7 +1,7 @@
 // 錬成陣と盤面。元素を動かして合成する
 import type { Context } from '@kt3k/cell';
 import { COLOR, NOTHING, ROCK, label, sprite } from '../elements.ts';
-import { called, feed, game, hinted, lost, merge, order, refuse as explain, values } from '../game.ts';
+import { called, feed, game, hinted, lost, merge, order, refuse as explain, unmoved, values } from '../game.ts';
 import { say } from '../i18n.ts';
 import * as L from '../logic.ts';
 import { showing } from '../act.ts';
@@ -111,7 +111,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
       let e = els.get(p.id);
       if (!e) {
         e = document.createElement('button');
-        e.className = 'tile' + (p.born === undefined ? '' : ' born');
+        e.className = 'tile' + (p.born === undefined ? '' : ' born') + (p.v === L.EGG ? ' egg' : '');
         e.innerHTML = sprite(p.v);
         e.dataset.v = p.v + '';
         name(e, p.v);
@@ -149,6 +149,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
     const { board: ps, won } = game.get()!, a = ps[i]!, b = ps[j];
     if (won || showing.get()) return;
     sel = -1;
+    if (a.v === L.EGG || b?.v === L.EGG) { draw(); refuse(a.v === L.EGG ? i : j, 'noPair'); return unmoved(); }
     if (j < 0 || !b || !L.adjacent(i, j, w)) { draw(); return refuse(i, 'noPair'); }
     if (b.v === L.ROCK) { draw(); return refuse(i, 'tip5'); }
     if (L.tied(a.v) || L.tied(b.v)) { draw(); return refuse(L.tied(a.v) ? i : j, 'tip6'); }
@@ -249,6 +250,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
     if (!t || game.get()!.won) return;
     const i = +t.dataset.i!;
     if (sel < 0 && L.tied(+t.dataset.v!)) return refuse(i, 'tip6');
+    if (sel < 0 && +t.dataset.v! === L.EGG) { refuse(i, 'noPair'); return unmoved(); }
     if (sel >= 0 && sel !== i && L.adjacent(sel, i, w)) return tryMerge(sel, i);
     sel = sel === i ? -1 : i; draw();
     if (sel < 0) play('drop'); else play('pick', game.get()!.board[i]!.v);

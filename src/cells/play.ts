@@ -44,6 +44,8 @@ export function Goal({ el, on, query, subscribe }: Context) {
     el.classList.toggle('fork', !!caught);
     el.innerHTML = caught
       ? `<div>${sprite(caught)}<b>${say('take')}</b>${say('only', { x: label(caught) })}</div><div>${EGG}<b>${say('free')}</b>${say('none')}</div>`
+      : g.stage.nest
+      ? `<span class="nest">${EGG}${sprite(goal)}</span><div>${say('goal')}<b>${label(goal)}を、卵の下に残す</b></div>`
       : goal
       ? `${sprite(goal)}<div>${say('goal')}<b>${say('only', { x: label(goal) })}</b></div>`
       : `<div>${say('goal')}<b>${say('none')}</b>${say('noneSub')}</div>`;

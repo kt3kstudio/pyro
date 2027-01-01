@@ -8,11 +8,13 @@ export interface Stage {
   goal: number;     // 0 = 全部消す、それ以外 = その元素1つだけ残す
   feed?: number[];  // 竜の注文。この順に作って食べさせれば、何が残っていてもよい
   top?: number;     // 賢者の解。この盤面から作れる、一番大きい数字。これを1つだけ残せば、形は問わない
+  nest?: boolean;   // 試作。goal の元素を1つだけ、卵の真下に残す
   caught?: number;  // 天球の終わりだけにある、もう1つの結末。この元素を残すと、鳥をつかまえたことになる
   tip?: 'tip1' | 'tip2' | 'tip3' | 'tip4' | 'tip5' | 'tip6' | 'tip7' | 'tip8' | 'choose';     // 添える説明。文は locales にある
 }
 
 export const ROCK = 40;                                    // 動かず、落ちず、合成もできない
+export const EGG = 41;                                     // 試作の卵。落ちはするが、動かせず、合成もできない
 export const VINE = 64;                                    // 蔦。落ちはするが、合成はできない。隣で合成すると、ほどける
 export const QUICK = 3;                                    // 水銀の族。相手と同じ形になって、足し算になる
 export const tied = (v: number) => v > VINE;
@@ -20,7 +22,7 @@ export const bare = (v: number) => tied(v) ? v - VINE : v;
 export const fam = (v: number) => Math.floor((bare(v) - 1) / 9);
 export const num = (v: number) => (bare(v) - 1) % 9 + 1;
 export const el = (f: number, n: number) => f * 9 + n;
-export const count = (cells: number[]) => cells.reduce((n, v) => n + (v && v !== ROCK ? 1 : 0), 0);   // 残っている元素の数
+export const count = (cells: number[]) => cells.reduce((n, v) => n + (v && v !== ROCK && v !== EGG ? 1 : 0), 0);   // 残っている元素の数
 
 // 合成結果。0 = 対消滅、-1 = 合成できない（10以上）
 export function merge(a: number, b: number): number {
@@ -76,10 +78,12 @@ export function moves(cells: number[], w: number): Move[] {
 }
 
 // goal: 0 = 全部消す、それ以外 = その元素1つだけ残す、top = 形は問わず、その数字を1つだけ残す
-export type Aim = number | { top: number } | { feed: number[] };
+export type Aim = number | { top: number } | { feed: number[] } | { nest: number; w: number };
 // 竜の問題では、注文のうち、まだ食べさせていない分が目標になる
-export const aimOf = ({ goal, feed }: Stage, fed = 0): Aim => feed ? { feed: feed.slice(fed) } : goal;
+export const aimOf = ({ goal, feed, nest, w }: Stage, fed = 0): Aim => feed ? { feed: feed.slice(fed) } : nest ? { nest: goal, w } : goal;
+const under = (cells: number[], w: number) => cells[cells.indexOf(EGG) + w] ?? 0;   // 卵の真下
 export function isClear(cells: number[], goal: Aim): boolean {
+  if (typeof goal === 'object' && 'nest' in goal) return count(cells) === 1 && under(cells, goal.w) === goal.nest;
   if (typeof goal === 'object') return 'feed' in goal ? !goal.feed.length : count(cells) === 1 && cells.some(v => free(v) && num(v) === goal.top);
   return goal ? count(cells) === 1 && cells.includes(goal) : count(cells) === 0;
 }
@@ -91,6 +95,7 @@ export function ease(start: number[], w: number): Map<number, number> {
   // この盤面から着ける結末
   const ends = (s: number[]): Set<number> => {
     const key = String.fromCharCode(...s), k = count(s);
+    if (k <= 1 && s.includes(EGG)) return new Set(k && free(under(s, w)) ? [under(s, w)] : []);   // 卵の下に残ったものだけが、結末になる
     if (k <= 1) return new Set(k ? s.filter(free) : [0]);    // 蔦がからんだまま残ったら、行き止まり
     let out = seen.get(key);
     if (!out) { out = new Set(moves(s, w).flatMap(([i, j]) => [...ends(play(s, i, j, w)!)])); seen.set(key, out); }
@@ -223,6 +228,36 @@ function feast(n: number, rand: () => number): Stage {
     }
     const miss = Math.abs(Math.log10((hits + .3) / RUNS / (n > LAP ? .012 : .022)));
     if (miss < gap) { gap = miss; best = { w, cells, goal: 0, feed, tip: 'tip8' }; }
+  }
+  return best!;
+}
+
+// お題の元素を残せたのに卵の下ではなかった失敗のうち、最後の1手の向きだけで直せるものと、手順から考え直すものの割合
+function slips(cells: number[], w: number, goal: number, rand: () => number): { flip: number; deep: number } {
+  const aim = { nest: goal, w };
+  let all = 0, flip = 0, deep = 0;
+  for (let t = 0; t < 400 && all < 60; t++) {
+    let now = cells, prev = cells, last: Move = [0, 0];
+    for (let ms = moves(now, w); ms.length; ms = moves(now, w)) { last = ms[Math.floor(rand() * ms.length)]; prev = now; now = play(now, ...last, w)!; }
+    if (count(now) !== 1 || !now.includes(goal)) continue;
+    all++;
+    if (!isClear(now, aim)) { if (isClear(play(prev, last[1], last[0], w)!, aim)) flip++; else deep++; }
+  }
+  return all ? { flip: flip / all, deep: deep / all } : { flip: 0, deep: 0 };
+}
+// 試作。最後の元素を、卵の下に残す問題。難しさの波は1周目と同じで、はじめの3問は小さい盤面で慣れる
+export function nestling(n: number): Stage {
+  const rand = rng(n * 7919 + 4242), plan = { ...recipe(n, rand), rocks: 0, vines: 0, quick: 0 };
+  if (n <= 3) Object.assign(plan, { w: n < 2 ? 2 : 3, h: 3, n: n + 1, ease: .8 }); else Object.assign(plan, { w: 3, h: 3, n: Math.min(8, plan.n) });
+  const { w } = plan, miss = (p: number) => Math.abs(Math.log10(p / plan.ease));
+  let best: Stage | null = null, gap = Infinity;
+  for (let t = 0; t < 600 && !(gap < .1 || best && t >= 120); t++) {
+    const cells = board(rand, { ...plan, n: plan.n + 1 }), spots = cells.flatMap((v, i) => v && cells[i + w] ? [i] : []);
+    if (!spots.length) continue;
+    cells[spots[Math.floor(rand() * spots.length)]] = EGG;
+    for (const [goal, p] of ease(cells, w)) if (miss(p) < gap && !(n > 3 && cells.includes(goal))) {
+      if (n > 6) { const { flip, deep } = slips(cells, w, goal, rand); if (flip > .25 || deep < .5) continue; }   // 卵が飾りにならず、向きの間違いだけで負けにくいもの
+      gap = miss(p); best = { w, cells, goal, nest: true }; }
   }
   return best!;
 }
