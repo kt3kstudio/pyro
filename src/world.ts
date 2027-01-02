@@ -214,8 +214,8 @@ export function place(k: number, top: number): string {
     const trail = (TRAIL[n] ?? []).map(([x, y, turn]) => put(x, y, 1.2, O.fallen(turn))).join('');
     cache[n] = `<svg viewBox="0 ${-UP} 400 ${UP + HEIGHT + DOWN}" preserveAspectRatio="none">${art()}${trail}</svg>` + alive().map((a, i) => moving(...a, i * 1.7)).join('');
   }
-  // 天から落ちた卵が海に浮かぶ。周を重ねるごとに孵っていく
-  const lap = Math.floor(k / PLACES.length), extra = n ? '' : lap < 2 ? moving(358, 806, .8, lap ? O.cracked : O.egg, 'bob slow') : moving(150, 700, .9, O.chick, 'bob');
+  // 天から落ちた卵が海に浮かぶ。次の周には、ひなになっている
+  const lap = Math.floor(k / PLACES.length), extra = n ? '' : lap % 2 ? moving(150, 700, .9, O.chick, 'bob') : moving(358, 806, .8, O.egg, 'bob slow');
   return layer('place', top - UP, UP + HEIGHT + DOWN, '', cache[n] + extra);
 }
 // 地図全体。地の色をすべて敷き、絵は奥（上）の世界から手前へ重ね、最後に名札を置く

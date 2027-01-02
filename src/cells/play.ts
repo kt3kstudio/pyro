@@ -41,17 +41,16 @@ export function Goal({ el, on, query, subscribe }: Context) {
     const { goal, caught, top, feed, brood } = g.stage;
     clearTimeout(late); fed = g.fed;
     el.classList.toggle('feast', !!feed);
+    el.classList.toggle('nursery', !!brood);
     if (feed) { el.classList.remove('fork'); el.innerHTML = lair(feed); mark(fed); return; }
     if (brood) {
       el.classList.remove('fork');
-      el.innerHTML = `<div id="orders" class="brood"><small>ひなのごはん</small><p>${brood.map(v => `<span role="img" aria-label="${label(v)}">${sprite(v)}</span>`).join('')}</p></div><div>${say('goal')}<b>順に食べさせて、<br>何も残さない</b></div>`;
+      el.innerHTML = `<div id="orders"><small>${say('meal')}</small><p>${brood.map(v => `<span role="img" aria-label="${label(v)}">${sprite(v)}</span>`).join('')}</p></div><div>${say('goal')}<b>${say('fill')}</b></div>`;
       return mark(fed);
     }
     el.classList.toggle('fork', !!caught);
     el.innerHTML = caught
       ? `<div>${sprite(caught)}<b>${say('take')}</b>${say('only', { x: label(caught) })}</div><div>${EGG}<b>${say('free')}</b>${say('none')}</div>`
-      : g.stage.nest
-      ? `<span class="nest">${EGG}${sprite(goal)}</span><div>${say('goal')}<b>${label(goal)}を、卵の下に残す</b></div>`
       : goal
       ? `${sprite(goal)}<div>${say('goal')}<b>${say('only', { x: label(goal) })}</b></div>`
       : `<div>${say('goal')}<b>${say('none')}</b>${say('noneSub')}</div>`;

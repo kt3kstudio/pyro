@@ -1,7 +1,7 @@
 // 錬成陣と盤面。元素を動かして合成する
 import type { Context } from '@kt3k/cell';
 import { COLOR, NOTHING, ROCK, label, sprite } from '../elements.ts';
-import { called, feed, game, hinted, lost, merge, order, refuse as explain, unmoved, values } from '../game.ts';
+import { called, feed, game, hinted, lost, merge, order, refuse as explain, values } from '../game.ts';
 import { say } from '../i18n.ts';
 import * as L from '../logic.ts';
 import { showing } from '../act.ts';
@@ -112,7 +112,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
       let e = els.get(p.id);
       if (!e) {
         e = document.createElement('button');
-        e.className = 'tile' + (p.born === undefined ? '' : ' born') + (L.pet(p.v) ? ' egg' : '');
+        e.className = 'tile' + (p.born === undefined ? '' : ' born') + (p.v === L.CHICK ? ' chick' : '');
         e.innerHTML = sprite(p.v);
         e.dataset.v = p.v + '';
         name(e, p.v);
@@ -132,7 +132,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
       e.classList.remove('hint');
       e.classList.toggle('want', p.v === order());         // 竜の注文どおりの元素
     });
-    const chick = game.get()!.stage.brood && board.querySelector<HTMLElement>('.tile.egg'), want = order();
+    const chick = board.querySelector<HTMLElement>('.tile.chick'), want = order();
     if (chick && chick.dataset.want !== String(want)) {     // ほしがっているものを、頭の横に出す
       chick.dataset.want = String(want);
       chick.querySelector('.wish')?.remove();
@@ -162,7 +162,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
     if (won || showing.get()) return;
     sel = -1;
     if (g.meal >= 0) return draw();                         // ひなが食べている間は待つ
-    if (L.pet(a.v) || b && L.pet(b.v)) { draw(); refuse(L.pet(a.v) ? i : j, 'noPair'); return unmoved(); }
+    if (a.v === L.CHICK || b?.v === L.CHICK) { draw(); return refuse(a.v === L.CHICK ? i : j, 'still'); }
     if (j < 0 || !b || !L.adjacent(i, j, w)) { draw(); return refuse(i, 'noPair'); }
     if (b.v === L.ROCK) { draw(); return refuse(i, 'tip5'); }
     if (L.tied(a.v) || L.tied(b.v)) { draw(); return refuse(L.tied(a.v) ? i : j, 'tip6'); }
@@ -263,7 +263,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
     if (!t || game.get()!.won || game.get()!.meal >= 0) return;
     const i = +t.dataset.i!;
     if (sel < 0 && L.tied(+t.dataset.v!)) return refuse(i, 'tip6');
-    if (sel < 0 && L.pet(+t.dataset.v!)) { refuse(i, 'noPair'); return unmoved(); }
+    if (sel < 0 && +t.dataset.v! === L.CHICK) return refuse(i, 'still');
     if (sel >= 0 && sel !== i && L.adjacent(sel, i, w)) return tryMerge(sel, i);
     sel = sel === i ? -1 : i; draw();
     if (sel < 0) play('drop'); else play('pick', game.get()!.board[i]!.v);

@@ -98,7 +98,8 @@ function munch(of: number, at: number) {
   const g = game.get()!;
   if (of !== run || at !== S.moves.length || screen.get() !== 'play') return;
   if (showing.get()) { setTimeout(munch, 200, of, at); return; }
-  advance(g.meal, L.FEED, g.fed + 1 < g.stage.brood!.length ? 'おいしい！　次は' + label(g.stage.brood![g.fed + 1]) + 'がほしい。' : 'おなかいっぱい。あとは、何も残さないように。');
+  const next = g.stage.brood![g.fed + 1];
+  advance(g.meal, L.FEED, next ? say('yum', { x: label(next) }) : say('mess'));
   play('chomp');
 }
 
@@ -118,7 +119,7 @@ export function load(keep = false) {
   quiet(); lost.update(false); faint.update(false);
   run++; retry = !keep;
   if (!keep) again();
-  tell(stage.brood ? 'ほしがる元素を、ひなの隣に作ろう。順番に全部食べさせて、最後は何も残さない。' : stage.nest ? '最後に残る1つを、卵の真下に置こう。卵は動かせないが、下が空くと落ちる。' : stage.tip ? say(stage.tip) : '');   // 卵は試作なので、日本語だけ
+  tell(stage.tip ? say(stage.tip) : '');
   show(stage, board, prev);
 }
 
@@ -141,7 +142,7 @@ function advance(i: number, j: number, text: string) {
   show(stage, step(board, i, j, stage.w), values(board));
   if (!game.get()!.won) return;
   const caught = !!S.caught && !S.moves.length;            // つかまえたときだけ、手順が空に戻っている
-  const left = values(game.get()!.board), goal = stage.feed ? 0 : left.find(v => v && v !== L.ROCK && !L.pet(v)) ?? 0;
+  const left = values(game.get()!.board), goal = stage.feed ? 0 : left.find(v => v && v !== L.ROCK && v !== L.CHICK) ?? 0;
   cleared.update({ no: S.n, goal, opens: opens && !caught, caught, top, sage: !top ? undefined : L.isClear(left, { top }) ? 'won' : isSage(S.n) ? 'had' : 'open' });
 }
 
@@ -164,5 +165,4 @@ export function hint() {
   } else if (step === 2) tell(say('h2', { x }), true);
   else tell(say('h3', { x, d: say(j === i - 1 ? 'left' : j === i + 1 ? 'right' : j < i ? 'up' : 'down') }), true);
 }
-export const refuse = (why: 'noPair' | 'over' | 'tip5' | 'tip6' | 'tip8') => tell(say(why));
-export const unmoved = () => tell(game.get()!.stage.brood ? 'ひなは動かせない。下の元素が減ると落ちる。' : '卵は動かせない。下の元素を減らすと落ちる。');
+export const refuse = (why: 'noPair' | 'over' | 'tip5' | 'tip6' | 'tip8' | 'still') => tell(say(why));

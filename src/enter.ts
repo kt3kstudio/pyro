@@ -82,7 +82,7 @@ export async function assemble() {
   const live = begin();
   pace(BUILD);
   fx.style.setProperty('--c', c);
-  fx.innerHTML = '<i class="arm"></i><i class="arm"></i>' + '<div class="wave"></div>'.repeat(3) + `<div id="banner" class="small">${brood ? 'ひなのごはん' : caught ? say('choose') : feed ? say('feast') : goal ? say('only', { x: label(goal) }) : say('none')}</div>`;
+  fx.innerHTML = '<i class="arm"></i><i class="arm"></i>' + '<div class="wave"></div>'.repeat(3) + `<div id="banner" class="small">${brood ? say('fill') : caught ? say('choose') : feed ? say('feast') : goal ? say('only', { x: label(goal) }) : say('none')}</div>`;
 
   // 紋章が陣の位置へ動いて、輪に変わる
   iris.hidden = false;

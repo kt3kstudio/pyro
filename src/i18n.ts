@@ -7,6 +7,7 @@ type Text = 'stage' | 'count' | 'play' | 'more' | 'goal' | 'only' | 'none' | 'no
   | 'choose' | 'take' | 'free' | 'caught' | 'freed'              // 天球の終わりの、2つの結末
   | 'sage' | 'summit' | 'reach' | 'peak' | 'later'              // 賢者の解
   | 'tip8' | 'feast' | 'feedTo' | 'ate' | 'sated' | 'order'      // 竜との対決
+  | 'chick' | 'tip9' | 'meal' | 'fill' | 'yum' | 'mess' | 'full' | 'still'      // ひなの周
   | 'privacy' | 'privacyText' | 'licenses'
   | 'noPair' | 'over' | 'made' | 'gone' | 'cleared' | 'stuck' | 'dead'
   | 'offer' | 'helper' | 'h1' | 'h2' | 'h3' | 'left' | 'right' | 'up' | 'down'      // 錬金術師の言葉

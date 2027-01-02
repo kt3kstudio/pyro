@@ -50,19 +50,19 @@ test('どの問題も解ける', () => {
     const t = performance.now(), s = L.stage(n);
     max = Math.max(max, performance.now() - t);
     if (s.feed) continue;
-    for (const goal of s.caught ? [s.goal, s.caught] : [s.goal]) {
+    for (const goal of s.caught ? [s.goal, s.caught] : [L.aimOf(s)]) {
       const path = L.solve(s.cells, s.w, goal);
       assert.ok(path, String(n));
       let b = s.cells;
       for (const [i, j] of path) b = L.play(b, i, j, s.w)!;
-      assert.ok(L.isClear(b, goal));
+      assert.ok(L.isClear(b, s.brood ? { feed: [], w: s.w } : goal));
     }
   }
   console.log('最大', max.toFixed(0), 'ms');
 });
 
 test('難しさは坂道になり、「全部消す」が混ざる', () => {
-  const every = Array.from({ length: L.LAP * 2 }, (_, k) => L.stage(k + 1)), all = every.map((s, k) => s.feed ? L.stage(k) : s);   // 竜の問題は、形が違うので除く
+  const every = Array.from({ length: L.LAP }, (_, k) => L.stage(k + 1)), all = every.map((s, k) => s.feed ? L.stage(k) : s);   // 竜の問題は、形が違うので除く
   const mean = all.map(s => L.ease(s.cells, s.w).get(s.goal)!);
   const world = (k: number) => mean.slice(k * L.LEG, (k + 1) * L.LEG).reduce((a, b) => a + b) / L.LEG;
   for (let k = 1; k < 6; k++) assert.ok(world(k) < world(k - 1) && world(k) > world(k - 1) * .4, `世界${k + 1}`);
@@ -107,6 +107,31 @@ test('賢者の解は、その盤面で作れる一番大きい数字', () => {
     assert.ok(L.isClear(path.reduce((b, [i, j]) => L.play(b, i, j, s.w)!, s.cells), { top: s.top! }));
   }
   assert.equal(L.deep(30) || L.deep(60), false);
+});
+
+test('鳥がかえった周は、ひなのごはんを順に作り、何も残さずに終えられる', () => {
+  for (let n = 1; n <= 240; n++) assert.equal(!!L.stage(n).brood, n > 60 && n <= 120 && n !== 110 || n > 180 && n !== 230, String(n));
+  for (let n = 61; n <= 120; n++) {
+    const s = L.stage(n), { cells, w, brood } = s;
+    if (!brood) continue;
+    const path = L.solve(cells, w, L.aimOf(s))!, eaten: number[] = [];
+    assert.ok(path, String(n));
+    assert.equal(cells.filter(v => v === L.CHICK).length, 1);
+    assert.ok(!cells.includes(brood[0]) && new Set(brood).size === brood.length && brood.every(v => L.fam(v) < L.QUICK), String(n));
+    let b = cells;
+    for (const [i, j] of path) {
+      if (j === L.FEED) { eaten.push(b[i]); assert.equal(i, L.bite(b, w, brood[eaten.length - 1])); }
+      else assert.equal(L.bite(b, w, brood[eaten.length]), -1);   // 隣にあれば、必ず先に食べる
+      b = L.play(b, i, j, w)!;
+    }
+    assert.deepEqual(eaten, brood);
+    assert.equal(L.count(b), 0);
+    for (const [i, v] of cells.entries()) assert.ok(v !== L.ROCK || cells[i - w]);
+  }
+  assert.deepEqual([61, 62, 63, 64].map(n => L.stage(n).tip), ['tip9', 'tip9', 'tip9', undefined]);
+  // ひなは、合成できないが、下が空けば落ちる
+  assert.equal(L.play([L.CHICK, el(0, 1)], 0, 1, 1), null);
+  assert.deepEqual(L.play([L.CHICK, 0, el(0, 1), el(0, 2)], 2, 3, 2), [0, 0, L.CHICK, el(0, 3)]);
 });
 
 test('竜の問題は、世界の終わりごとにあり、注文は順に作って食べさせられる', () => {

@@ -1,7 +1,7 @@
 // 進み具合の保存と、どの問題が開いているか
 import { DEBUG } from './debug.ts';
 import { keep, recover } from './host.ts';
-import { deep, locate, type Move } from './logic.ts';
+import { LAP, deep, locate, type Move } from './logic.ts';
 
 // 保存。moves を持っておき、再読み込みしても途中から続けられる
 interface Save {
@@ -14,11 +14,11 @@ interface Save {
   caught?: 1;                     // 天球の終わりで、鳥をつかまえたことがあるか
   made: number;                   // 問題の作りの版。変わると、解きかけの手順とヒントは捨てる
 }
-const KEY = 'pyro-2', MADE = 3;
+const KEY = 'pyro-2', MADE = 4;
 export const S: Save = { n: 1, done: {}, sage: {}, moves: [], used: {}, made: MADE };
 if (!DEBUG) try {
   const old = JSON.parse(localStorage.getItem(KEY) ?? await recover() ?? 'null') || {};
-  const same = old.made === MADE;
+  const same = old.made === MADE || old.made === 3 && old.n <= LAP;   // 4 で変わったのは、2周目から
   Object.assign(S, { n: old.n || 1, done: old.done || {}, sage: old.sage || {}, moves: same && old.moves || [], used: same && old.used || {}, told: old.told, caught: old.caught });
 } catch {}
 export const save = () => {

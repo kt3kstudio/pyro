@@ -74,7 +74,7 @@ export function Lab({ el, on, query, subscribe }: Context) {
   on('click', '[data-stage]', e => {
     const n = at(), what = (e.target as HTMLElement).dataset.stage as keyof typeof STAGE, stage = stageOf(n);
     if (what === 'take' && !stage.caught) return note('鳥をつかまえられるのは、第60問だけ');
-    if (what === 'sage' && !stage.top) return note('賢者の解があるのは、31問目から（60を除く）');
+    if (what === 'sage' && !stage.top) return note('賢者の解があるのは、31問目から（60と、ひなの周を除く）');
     const way = what === 'sage' ? L.solve(stage.cells, stage.w, { top: stage.top! })! : what === 'near' || what === 'dead' ? deadEnd(stage) : L.solve(stage.cells, stage.w, what === 'take' ? stage.caught! : L.aimOf(stage))!;
     if (!way) return note(`第${n}問には、手詰まりがない`);
     open.update(null); shown.update(false);

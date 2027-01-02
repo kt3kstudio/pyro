@@ -61,8 +61,6 @@ export const fallen = (turn: number) => {
 };
 const shell = glow(32, .7) + path('M0-15Q11-12 11 2 10 13 0 13-10 13-11 2-11-12 0-15Z', C.gold, 1.5) + flat(oval(-4, -9, 1.6, 3), '#fffce0') + tex('M2-14Q11-11 11 2 10 13 0 13 8 4 2-14Z', 'hatch') + path(oval(0, 6, 2.6), '#185873', .8) + ink('M-10-1l5 4 5-4 5 4 5-4M-8-7l4 3 4-3 4 3 4-3', 1.1, FIRE[0]);
 export const egg = shell;
-// 2周目はひびが入り、3周目からは雛になっている
-export const cracked = shell + ink('M-9-5l6 5-3 5 7 4M3-14l-3 6 6 4M9-3l-5 3', 1.6) + path('M-1-15L-6-9 1-7 4-13Z', '#fff3c4', 1);
 export const chick = glow(30) + path('M-9 0Q-11-12 0-13 10-12 10-2 9 7 0 7-8 7-9 0Z', FIRE[3], 1.5) + path('M-9 0Q-17-4-17-10-10-9-6-4Z', FIRE[2], 1.2) + path('M9-8L16-6 9-3Z', FIRE[2], 1) + ink('M4-7h1.600M-1-13Q-4-18-7-17M1-13Q1-19-1-20', 1.7) + ink('M-3 7v4M4 7v4', 1.6);
 export const ripples = ink([22, 31, 41].map(r => oval(0, 0, r, r * .72)).join(''), 1.1, C.goldLight, .7);
 

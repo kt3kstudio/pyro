@@ -22,7 +22,7 @@ export async function celebrate({ no: n, goal, opens, caught, top, sage }: NonNu
   const live = begin();
   await wait(620);                                         // 最後の合成と落下が終わるまで
   if (!live()) return;
-  await sceneClear(goal, caught ? 'caught' : n === L.LAP ? 'freed' : game.get()!.stage.feed ? 'sated' : sage === 'won' ? 'sage' : goal ? 'success' : 'vanished', top, sage);
+  await sceneClear(goal, caught ? 'caught' : n === L.LAP ? 'freed' : game.get()!.stage.feed ? 'sated' : game.get()!.stage.brood ? 'full' : sage === 'won' ? 'sage' : goal ? 'success' : 'vanished', top, sage);
   if (!live()) return;
   fresh.update(n);
   if (!opens && !caught) return rest(n);                   // 解き直しのときは地図で止まる
@@ -47,19 +47,14 @@ export async function celebrate({ no: n, goal, opens, caught, top, sage }: NonNu
 }
 
 // 1. 残った印が陣の中央で輝く
-async function sceneClear(goal: number, word: 'caught' | 'freed' | 'sated' | 'sage' | 'success' | 'vanished', top?: number, sage?: 'won' | 'had' | 'open') {
+async function sceneClear(goal: number, word: 'caught' | 'freed' | 'sated' | 'full' | 'sage' | 'success' | 'vanished', top?: number, sage?: 'won' | 'had' | 'open') {
   const c = word === 'sated' ? '#ff9a4a' : goal ? COLOR[L.fam(goal)] : '#e9e2ff', side = $('circle').clientWidth, fx = $('fx');
   const { w, cells } = game.get()!.stage, h = cells.length / w, size = $('board').clientWidth / w;
   fx.style.setProperty('--c', c);
-  fx.innerHTML = '<div class="wave"></div>'.repeat(3) + '<div class="spark"></div>'.repeat(22) + `<div id="banner">${game.get()!.stage.brood ? 'おなかいっぱい！' : say(word)}</div>`
+  fx.innerHTML = '<div class="wave"></div>'.repeat(3) + '<div class="spark"></div>'.repeat(22) + `<div id="banner">${say(word)}</div>`
     + (top ? `<div id="reach">${medal(sage !== 'open', top)}<span>${say(sage === 'open' ? 'reach' : 'peak', { n: top })}${sage === 'open' && !sages() ? `<small>${say('later')}</small>` : ''}</span></div>` : '');
   for (const e of $('board').querySelectorAll('.well,.way,.rock')) act(e, { opacity: [1, .12] }, 500);
-  const t = word === 'sated' ? null : $('board').querySelector<HTMLElement>('.tile:not(.gone,.egg)') ?? (game.get()!.stage.brood ? $('board').querySelector<HTMLElement>('.tile.egg') : null);
-  const shell = $('board').querySelector<HTMLElement>('.tile.egg');
-  if (shell && shell !== t) {                                             // 試作。卵は、残った元素の上で温まる
-    shell.style.zIndex = '6';
-    act(shell, { transform: [shell.style.transform, `translate(${(w - 1) / 2 * size}px,${((h - 1) / 2 - .62) * size}px) scale(1.25)`] }, 700, { easing: 'cubic-bezier(.3,1.4,.5,1)' });
-  }
+  const t = word === 'sated' ? null : $('board').querySelector<HTMLElement>('.tile:not(.gone)');
   if (word === 'sated') {                                  // 満腹の竜が炎を吹き、残った元素は闇に沈む
     for (const e of $('board').querySelectorAll('.tile')) act(e, { opacity: [1, .1] }, 500);
     act($('dragon'), [{ transform: 'none' }, { transform: 'translate(10%,30%) rotate(-7deg) scale(1.5)', offset: .3 }, { transform: 'translate(14%,34%) rotate(4deg) scale(1.7)', offset: .5 }, { transform: 'translate(12%,32%) scale(1.6)', offset: .85 }, { transform: 'none' }], 2300);

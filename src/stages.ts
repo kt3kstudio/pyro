@@ -1,10 +1,9 @@
 // 問題の用意。一度作ったものは覚えておく
-import { BROOD, NEST } from './debug.ts';
-import { nestling, nursing, stage, type Stage } from './logic.ts';
+import { stage, type Stage } from './logic.ts';
 
 const made = new Map<number, Stage>();
 export const stageOf = (n: number): Stage => {
-  if (!made.has(n)) made.set(n, BROOD ? nursing(n) : NEST ? nestling(n) : stage(n));
+  if (!made.has(n)) made.set(n, stage(n));
   return made.get(n)!;
 };
 // 重い問題は、演出が止まらないように裏の Worker で先に作っておく。使えなければ始めるときに作る
@@ -13,4 +12,4 @@ try {
   maker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   maker.onmessage = ({ data: [n, st] }: MessageEvent<[number, Stage]>) => { if (!made.has(n)) made.set(n, st); };
 } catch {}
-export const prepare = (n: number) => { if (!NEST && !BROOD && maker && !made.has(n)) maker.postMessage(n); };
+export const prepare = (n: number) => { if (maker && !made.has(n)) maker.postMessage(n); };
