@@ -2,7 +2,7 @@
 import type { Context } from '@kt3k/cell';
 import { calm, screen, showing } from '../act.ts';
 import { $ } from '../dom.ts';
-import { asking, forfeit, game, hinted, load } from '../game.ts';
+import { asking, forfeit, game, load } from '../game.ts';
 import { say } from '../i18n.ts';
 import { leave } from '../nav.ts';
 import { play } from '../sound.ts';
@@ -49,7 +49,6 @@ export function Stuck({ el, on, query, subscribe }: Context) {
     if (yes) play('ask');
     if (yes && keys) query('#again')!.focus();
   });
-  subscribe(hinted, h => { if (h) asking.update(false); });
   // ボタンの外を押すと、やめて続きに戻る
   on('click', e => { if (asking.get() && !(e.target as Element).closest('#ways')) asking.update(false); });
   const escape = (e: KeyboardEvent) => { if (e.key === 'Escape' && asking.get()) { asking.update(false); $('resign').focus(); } };

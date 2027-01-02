@@ -1,49 +1,48 @@
-// 錬金術師。手が止まったときや、やり直しが続いたときに現れ、灯を1つ使うごとに詳しいヒントをくれる
+// 師匠。やり直しが続くと現れ、解けない問題の先へ通してくれる。答えは教えない
 import type { Context } from '@kt3k/cell';
 import { showing, screen } from '../act.ts';
 import { summon } from '../debug.ts';
-import { HINTS, game, hint, hinted, lights } from '../game.ts';
+import { game, speak } from '../game.ts';
+import { settle } from '../hero.ts';
 import { say } from '../i18n.ts';
 import { hooded } from '../master.ts';
+import { leave, pass } from '../nav.ts';
+import { frontier, mayPass, oldest } from '../progress.ts';
 import { play } from '../sound.ts';
 
-// 手が止まってから現れるまで。初めて挑んでいる間は出ず、やり直しが重なるほど早く来る
-const WAIT = [Infinity, 25000, 25000, 8000];
+// 手が止まってから現れるまで。2回やり直すまでは出ず、重なるほど早く来る
+const WAIT = [Infinity, Infinity, 20000, 8000];
 
 export function Helper({ el, on, query, subscribe }: Context) {
-  let timer: ReturnType<typeof setTimeout> | undefined, seen = 0, here = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const button = el as HTMLButtonElement;
-  el.innerHTML = `<span id="offer"><span></span><i></i></span>${hooded}`;
-  const paint = () => {
-    query('#offer span')!.textContent = say('offer');
-    query('#offer i')!.innerHTML = Array.from({ length: HINTS }, (_, k) => `<b${k < lights() ? ' class="on"' : ''}></b>`).join('');
-    el.classList.toggle('spent', !lights());
-    button.setAttribute('aria-label', say('helper', { n: lights() }));
-  };
-  const come = (yes: boolean) => {
-    here = yes;
-    el.classList.toggle('here', yes); button.disabled = !yes || !lights();
-    if (yes) paint();
-  };
-  // ms 後に現れる。灯が残っていなければ来ない
-  const call = (ms: number) => {
-    clearTimeout(timer);
-    if (ms === Infinity) return;
-    timer = setTimeout(() => { if (screen.get() === 'play' && !showing.get() && !game.get()!.won && lights()) { come(true); play('helper'); } }, ms);
+  el.innerHTML = `<span id="offer"></span>${hooded}`;
+  const hide = () => { el.classList.remove('here'); button.disabled = true; };
+  const come = () => {
+    const may = mayPass(game.get()!.no), text = may === 'pass' ? say('go') : may === 'behind' ? say('toMap') : '';
+    query('#offer')!.textContent = text;
+    el.classList.toggle('mute', !text);
+    button.setAttribute('aria-label', text);
+    button.disabled = !text;
+    el.classList.add('here');
+    speak(say(may)); play('helper');
   };
   const plan = () => {
     const g = game.get();
     clearTimeout(timer);
-    if (!g || g.won || g.stuck || showing.get()) return come(false);   // 手詰まりのときは、陣の中央にやり直しのボタンが出る
-    if (!here) call(WAIT[Math.min(g.tries, WAIT.length - 1)]);
+    // 先へ進めずにいる問題でだけ現れる。手詰まりのときは、陣の中央にやり直しのボタンが出る
+    if (!g || g.won || g.stuck || showing.get() || g.no !== frontier()) return hide();
+    const ms = WAIT[Math.min(g.tries, WAIT.length - 1)];
+    if (ms < Infinity) timer = setTimeout(() => { if (screen.get() === 'play' && !showing.get()) come(); }, ms);
   };
-  subscribe(game, g => {
-    if (g && g.run !== seen) { seen = g.run; here = false; }
-    come(false);                                           // 1手進めたら、いったん引っこむ
-    plan();
-  });
+  subscribe(game, () => { hide(); plan(); });              // 1手進めたら、いったん引っこむ
   subscribe(showing, plan);
-  subscribe(summon, n => { if (n) { come(true); play('helper'); } });
-  subscribe(hinted, h => { if (h) { paint(); button.disabled = !lights(); } });
-  on('click', () => { if (here && !showing.get()) { hint(); paint(); play('hint'); } });
+  subscribe(summon, n => { if (n) { clearTimeout(timer); come(); } });
+  on('click', () => {
+    const g = game.get()!;
+    if (!el.classList.contains('here') || showing.get() || g.won) return;
+    clearTimeout(timer); hide(); play('hint');
+    if (mayPass(g.no) === 'pass') pass(g.no);
+    else { settle(oldest()); leave(); }                    // 残してきた問題の前へ
+  });
 }

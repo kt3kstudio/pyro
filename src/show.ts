@@ -10,6 +10,7 @@ import * as L from './logic.ts';
 import { CAUGHT, after } from './plot.ts';
 import { buzz } from './host.ts';
 import { sages } from './progress.ts';
+import { prepare } from './stages.ts';
 import { fresh, look, node, road, shape } from './road.ts';
 import { tell } from './tale.ts';
 import { unroll } from './unroll.ts';
@@ -26,18 +27,32 @@ export async function celebrate({ no: n, goal, opens, caught, top, sage }: NonNu
   if (!live()) return;
   fresh.update(n);
   if (!opens && !caught) return rest(n);                   // 解き直しのときは地図で止まる
-  const pages = caught ? [CAUGHT] : after(n);                                  // 世界の終わりには、物語が一頁進む
-  let night: HTMLElement | undefined;
-  if (pages.length) {                                      // 画面を暗転させて本を開き、読み終えたら、その暗がりから地図へ
-    night = dusk();
-    night.style.zIndex = '21';                             // 本の後ろ
-    await act(night, { opacity: [0, 1] }, 700);
-    await wait(150);
-    if (!live()) return;
-    await tell(pages);
-    if (!live()) return;
+  if (caught) {
+    await story([CAUGHT], live);
+    return live() ? rest(n) : undefined;                   // 同じ円の前に戻る。もう一度選べる
   }
-  if (caught) return rest(n);                              // 同じ円の前に戻る。もう一度選べる
+  await walk(n, goal, live, enter);
+}
+// 師匠に通してもらったとき。輝く印も荷物もなく、灯を1つ残して先へ進む
+export async function onward(n: number, enter: Next['enter']) {
+  prepare(n + 1);
+  await walk(n, null, begin(), enter);
+}
+
+// 画面を暗転させて本を開く。読み終えたあとの暗がりを返す
+async function story(pages: number[], live: () => boolean) {
+  if (!pages.length) return;
+  const night = dusk();
+  night.style.zIndex = '21';                               // 本の後ろ
+  await act(night, { opacity: [0, 1] }, 700);
+  await wait(150);
+  if (live()) await tell(pages);
+  return night;
+}
+// 世界の終わりなら物語を一頁進め、地図を通って次の問題へ。goal が null なら、解かずに通してもらった
+async function walk(n: number, goal: number | null, live: () => boolean, enter: Next['enter']) {
+  const night = await story(after(n), live);
+  if (!live()) return;
   scene();
   await sceneRoad(n, goal, live, night);
   if (!live()) return;
@@ -87,7 +102,7 @@ async function sceneClear(goal: number, word: 'caught' | 'freed' | 'sated' | 'fu
 }
 
 // 2. 地図に戻り、できた元素を荷物にしまう。光が道を走って錠を外し、自分が次の円まで歩く
-async function sceneRoad(n: number, goal: number, live: () => boolean, night?: HTMLElement) {
+async function sceneRoad(n: number, goal: number | null, live: () => boolean, night?: HTMLElement) {
   if (!night) await act($('play'), { opacity: [1, 0] }, 260);   // 本を読んでいたなら、もう暗い
   if (!live()) return;
   screen.update('map');
@@ -104,22 +119,28 @@ async function sceneRoad(n: number, goal: number, live: () => boolean, night?: H
   await unroll(live, false, night ? 500 : 0);
   if (!live()) return;
   scene();                                                 // とばしたのは地図の組み立てまで
-  const walker = document.createElement('div');
-  walker.id = 'walker';
-  walker.innerHTML = goal ? sprite(goal).replace(/<text.*<\/text>/, '') :   // 数字は問題番号と紛らわしいので出さない
-    '<svg viewBox="-40 -40 80 80"><circle r="20" fill="#ffe39a"/></svg>';
-  const at = (x: number, y: number, k = 1) => `translate(${x}px,${y}px) scale(${k})`, x0 = x(n), y0 = y(n);
-  walker.style.transform = at(x0, y0);
-  $('road').append(walker);
-  act(walker, { transform: [at(x0, y0, .12), at(x0, y0 - 104)] }, 500, { easing: 'cubic-bezier(.3,1.3,.5,1)' });   // 円から頭の上へ
-  cue('pop', 0, 3);
-  await wait(430);
-  if (!live()) return;
-  from.classList.replace('now', 'clear'); flash(n);
-  act(walker, [{ transform: at(x0, y0 - 104), opacity: 1 }, { transform: at(x0, y0 - 112, .88), offset: .4 }, { transform: at(x0, y0 - 24, .12), opacity: 1, offset: .98 }, { transform: at(x0, y0 - 24, 0), opacity: 0 }], 560);
-  cue('stow', 430); cheer(430);
-  await wait(1050);
-  if (!live()) return;
+  if (goal === null) {                                     // 円には、師匠の置いていった灯がともる
+    from.classList.replace('now', 'left'); flash(n);
+    await wait(500);
+    if (!live()) return;
+  } else {
+    const walker = document.createElement('div');
+    walker.id = 'walker';
+    walker.innerHTML = goal ? sprite(goal).replace(/<text.*<\/text>/, '') :   // 数字は問題番号と紛らわしいので出さない
+      '<svg viewBox="-40 -40 80 80"><circle r="20" fill="#ffe39a"/></svg>';
+    const at = (x: number, y: number, k = 1) => `translate(${x}px,${y}px) scale(${k})`, x0 = x(n), y0 = y(n);
+    walker.style.transform = at(x0, y0);
+    $('road').append(walker);
+    act(walker, { transform: [at(x0, y0, .12), at(x0, y0 - 104)] }, 500, { easing: 'cubic-bezier(.3,1.3,.5,1)' });   // 円から頭の上へ
+    cue('pop', 0, 3);
+    await wait(430);
+    if (!live()) return;
+    from.classList.replace('now', 'clear'); flash(n);
+    act(walker, [{ transform: at(x0, y0 - 104), opacity: 1 }, { transform: at(x0, y0 - 112, .88), offset: .4 }, { transform: at(x0, y0 - 24, .12), opacity: 1, offset: .98 }, { transform: at(x0, y0 - 24, 0), opacity: 0 }], 560);
+    cue('stow', 430); cheer(430);
+    await wait(1050);
+    if (!live()) return;
+  }
 
   $('road').querySelector(':scope>svg')!.insertAdjacentHTML('beforeend', `<path id="step" d="${step(n + 1)}"/>`);
   const line = document.querySelector<SVGPathElement>('#step')!, len = line.getTotalLength();

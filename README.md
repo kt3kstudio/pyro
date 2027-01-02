@@ -27,7 +27,7 @@ npm run build   # 型検査をして dist/ に書き出す
 
 | ファイル | 役割 |
 |---|---|
-| `src/logic.ts` | 合成ルール、問題の自動生成、ヒント。画面には依存しない |
+| `src/logic.ts` | 合成ルール、問題の自動生成、解の探索。画面には依存しない |
 | `src/stages.ts` `src/worker.ts` | 重い問題を裏で先に作る |
 | `src/progress.ts` | 進み具合の保存 |
 | `src/game.ts` | 盤面の状態。変化を Signal で知らせる |
@@ -40,7 +40,7 @@ npm run build   # 型検査をして dist/ に書き出す
 | `docs/story.md` | 物語と設定（結末まで書いてある） |
 | `src/plot.ts` `src/tale.ts` | 物語のどの頁をいつ見せるかと、本を開く処理 |
 | `src/pages.ts` | 物語の挿絵 |
-| `src/master.ts` | 師匠（ヒントをくれる錬金術師）の絵 |
+| `src/master.ts` | 師匠（解けない問題の先へ通してくれる錬金術師）の絵 |
 | `src/rite.ts` | 円に入るまでの、自分の場面。いまは火の鳥が来る場面だけを使う（ほかの2通りは `ONLY` で戻せる） |
 | `src/diorama.ts` | 問題の画面の下に置く小さな舞台。世界ごとの景色と住人 |
 | `src/backdrop.ts` | 問題の画面の背景。世界ごとの夜空と遠景、地の底 |

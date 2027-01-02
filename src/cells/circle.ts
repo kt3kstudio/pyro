@@ -1,7 +1,7 @@
 // 錬成陣と盤面。元素を動かして合成する
 import type { Context } from '@kt3k/cell';
 import { COLOR, NOTHING, ROCK, label, sprite } from '../elements.ts';
-import { called, feed, game, hinted, lost, merge, order, refuse as explain, values } from '../game.ts';
+import { called, feed, game, lost, merge, order, refuse as explain, values } from '../game.ts';
 import { say } from '../i18n.ts';
 import * as L from '../logic.ts';
 import { showing } from '../act.ts';
@@ -129,7 +129,6 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
       e.dataset.i = String(i);
       e.style.transform = pos(i);
       e.classList.toggle('sel', i === sel);
-      e.classList.remove('hint');
       e.classList.toggle('want', p.v === order());         // 竜の注文どおりの元素
     });
     const chick = board.querySelector<HTMLElement>('.tile.chick'), want = order();
@@ -295,11 +294,6 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
     el.classList.toggle('clear', g.won);
   });
   subscribe(lost, v => { el.classList.toggle('lost', v); });
-  subscribe(hinted, move => {
-    if (!game.get()) return;
-    sel = -1; draw();
-    for (const k of move ?? []) els.get(game.get()!.board[k]!.id)!.classList.add('hint');
-  });
 
   const fit = () => { if (game.get() && !showing.get() && el.offsetParent) layout(); };
   subscribe(showing, fit);                                 // 演出中に画面の向きが変わっていたら、終わってから合わせる

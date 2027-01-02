@@ -13,7 +13,7 @@
 | 錬成陣 | 星の網目、方位針、目盛り、進捗の弧、台座、接続線、合成の光 | `src/cells/circle.ts`、`index.html` |
 | 問題の背景 | 世界ごとの星座、空、灯台の岬などの遠景、漂う粒、地層、骨、埋もれた道具と鉱物、海底の錨と難破船、古い帽子 | `src/backdrop.ts` |
 | 小さな舞台 | 空の左右の絵、地面、建物、生き物、ピロ、白旗 | `src/diorama.ts` |
-| ヒント・手詰まり | 師匠と灯、陣のひび、やり直しと地図のアイコン | `src/master.ts`、`src/cells/helper.ts`、`src/cells/stuck.ts` |
+| 師匠・手詰まり | 師匠と灯、飛ばした円に残る灯、陣のひび、やり直しと地図のアイコン | `src/master.ts`、`src/cells/helper.ts`、`src/cells/stuck.ts` |
 | 絵本 | 本のアイコン、紙、飾り罫、額縁、挿絵 | `src/cells/tale.ts`、`src/pages.ts`、`index.html` |
 | 場面転換 | 巻物、飛び出す地図、フラスコ・炎・火の鳥の3通りの入場、光柱、陣の組み立て、クリア後の道しるべ | `src/unroll.ts`、`src/rite.ts`、`src/enter.ts`、`src/show.ts` |
 

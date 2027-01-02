@@ -14,6 +14,6 @@ FEATURES
 - A dragon waits at the end of Dragon Peak
 - The Sage's Answer, a second goal that takes a board to its limit
 - A world like an old parchment map, and a story told like a picture book
-- Your master offers hints when you are stuck
+- Stuck? Your master lets you go on ahead and come back later
 
 No ads and no in-app purchases. The game does not use the network, so you can play it offline.

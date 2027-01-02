@@ -6,11 +6,11 @@ type Text = 'stage' | 'count' | 'play' | 'more' | 'goal' | 'only' | 'none' | 'no
   | 'rules' | 'r1' | 'r2' | 'r3' | 'nothing' | 'how' | 'tip1' | 'tip2' | 'tip3' | 'tip4' | 'tip5' | 'tip6' | 'tip7' | 'tied'
   | 'choose' | 'take' | 'free' | 'caught' | 'freed'              // 天球の終わりの、2つの結末
   | 'sage' | 'summit' | 'reach' | 'peak' | 'later'              // 賢者の解
-  | 'tip8' | 'feast' | 'feedTo' | 'ate' | 'sated' | 'order'      // 竜との対決
+  | 'tip8' | 'feast' | 'feedTo' | 'ate' | 'sated'      // 竜との対決
   | 'chick' | 'tip9' | 'meal' | 'fill' | 'yum' | 'mess' | 'full' | 'still'      // ひなの周
   | 'privacy' | 'privacyText' | 'licenses'
   | 'noPair' | 'over' | 'made' | 'gone' | 'cleared' | 'stuck' | 'dead'
-  | 'offer' | 'helper' | 'h1' | 'h2' | 'h3' | 'left' | 'right' | 'up' | 'down'      // 錬金術師の言葉
+  | 'pass' | 'go' | 'behind' | 'alone' | 'skipped'               // 師匠が、先へ通してくれる
   | 'success' | 'vanished' | 'isDone' | 'isLocked' | 'label' | 'story' | 'sound' | 'close' | 'next' | 'prev';
 export type Words = Record<Text, string> & { shapes: string[]; worlds: string[]; tale: string[] };
 

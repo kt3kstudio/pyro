@@ -1,11 +1,11 @@
 import { DEBUG } from './debug.ts';
 import { load } from './game.ts';
-import { S, frontier, isDone, isOpen, reach, save } from './progress.ts';
+import { S, frontier, isDone, isOpen, reach, save, skip } from './progress.ts';
 import { settle, whereabouts } from './hero.ts';
 import { look, node, road } from './road.ts';
 import { act, begin, dusk, hurried, scene, screen, showing, stopShow } from './act.ts';
 import { assemble, depart } from './enter.ts';
-import { celebrate } from './show.ts';
+import { celebrate, onward } from './show.ts';
 import { PROLOGUE } from './plot.ts';
 import { tell } from './tale.ts';
 import { blast, clear, front } from './title.ts';
@@ -92,6 +92,12 @@ export function visit(n: number) {
   show(); build();
 }
 export const pick = (n: number) => { if (performance.now() > quietUntil && !showing.get() && isOpen(n)) depart(n, enter); };   // 演出をとばす連打で、地図の問題に入らないように
+
+// 師匠に通してもらい、解かずに次の問題へ進む
+export function pass(n: number) {
+  skip(n);
+  onward(n, enter);
+}
 
 export const leave = () => history.back();                  // 地図へ戻る
 
