@@ -1,0 +1,65 @@
+name: store text
+
+# App Store と Google Play の説明文を、store/listing の文章に差し替える。ほかの欄には触らない。手動で動かす。docs/app.md を参照
+# iOS は Secrets の ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 を使う。Android は鍵を持たず、
+# kt3kstudio/iac が作ったサービスアカウントを借りる(main で動かしたときだけ借りられる)
+on:
+  workflow_dispatch:
+    inputs:
+      store:
+        description: "登録先"
+        type: choice
+        options: [both, ios, android]
+        default: both
+      dry_run:
+        description: "確かめるだけ(ストアの中身は変えない)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: store-images
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write        # Google に、このワークフローだと証明する
+
+jobs:
+  text:
+    strategy:
+      fail-fast: false
+      matrix:
+        store: ${{ fromJSON(inputs.store == 'both' && '["ios","android"]' || format('["{0}"]', inputs.store)) }}
+    name: ${{ matrix.store }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASC_KEY_ID: ${{ matrix.store == 'ios' && secrets.ASC_KEY_ID || '' }}
+      ASC_ISSUER_ID: ${{ matrix.store == 'ios' && secrets.ASC_ISSUER_ID || '' }}
+      ASC_KEY_P8: ${{ matrix.store == 'ios' && secrets.ASC_KEY_P8 || '' }}
+      DRY_RUN: ${{ inputs.dry_run }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_GITHUB_ISSUES: "1"
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+          working-directory: store
+      - name: Check the secrets
+        if: matrix.store == 'ios'
+        run: |
+          missing=""
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do if [ -z "${!name}" ]; then missing="$missing $name"; fi; done
+          if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing"; exit 1; fi
+      # どちらも秘密ではない。kt3kstudio/iac の terraform の出力にある
+      - uses: google-github-actions/auth@v3
+        if: matrix.store == 'android'
+        with:
+          workload_identity_provider: projects/812180496193/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: play-pyro@kt3kstudio-apps.iam.gserviceaccount.com
+      - name: Update the descriptions
+        working-directory: store
+        run: bundle exec fastlane ${{ matrix.store }}_description

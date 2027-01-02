@@ -209,3 +209,55 @@ lane :android_internal do
     upload.call("draft")
   end
 end
+
+# 説明文(full_description)を store/listing の文章に差し替える。ほかの欄、画像、アプリ本体、審査への提出には触らない
+# 消える行と増える行をログに出すので、DRY_RUN で先に確かめられる。変わるときだけ true
+def describe(locale, now)
+  text = File.read(File.join(STORE, "listing", locale, "full_description.txt")).strip
+  old, new = [now.to_s, text].map { |t| t.gsub("\r\n", "\n").strip.lines.map(&:chomp) }
+  return UI.message("#{locale}: the description is up to date") && false if old == new
+  (old - new).each { |l| UI.message("#{locale} - #{l}") }
+  (new - old).each { |l| UI.message("#{locale} + #{l}") }
+  yield text unless DRY
+  true
+end
+
+lane :ios_description do
+  app_store_connect_api_key(key_id: ENV.fetch("ASC_KEY_ID"), issuer_id: ENV.fetch("ASC_ISSUER_ID"), key_content: ENV.fetch("ASC_KEY_P8"))
+  app = Spaceship::ConnectAPI::App.find(APP) || UI.user_error!("#{APP} is not in App Store Connect yet")
+  read = lambda do
+    version = app.get_edit_app_store_version || UI.user_error!("No version that can be edited")
+    all = version.get_app_store_version_localizations.select { |l| IOS.value?(l.locale) }
+    UI.user_error!("Expected #{IOS.values.join(', ')} but found #{all.map(&:locale).join(', ')}") unless all.size == IOS.size
+    all
+  end
+  read.call.each { |l| describe(PLAY[IOS.key(l.locale)], l.description) { |text| l.update(attributes: { description: text }) } }
+  next UI.success("Dry run: nothing was changed") if DRY
+  UI.user_error!("The description in App Store Connect is still different") if read.call.map { |l| describe(PLAY[IOS.key(l.locale)], l.description) {} }.any?
+  UI.success("The descriptions on App Store Connect match store/listing")
+end
+
+lane :android_description do
+  settings = { package_name: APP, json_key: ENV.fetch("GOOGLE_APPLICATION_CREDENTIALS") }
+  Supply.config = FastlaneCore::Configuration.create(Supply::Options.available_options, settings)
+  client = Supply::Client.make_from_config
+  each = lambda do |&write|
+    PLAY.values.map do |locale|
+      listing = client.listing_for_language(locale)
+      describe(locale, listing.full_description) { |text| write&.call(listing, text) }
+    end
+  end
+  client.begin_edit(package_name: APP)
+  changed = each.call { |listing, text| listing.full_description = text; listing.save }
+  if DRY || changed.none?
+    client.abort_current_edit
+    next UI.success(DRY ? "Dry run: nothing was changed" : "Nothing to change")
+  end
+  client.validate_current_edit!
+  client.commit_current_edit!
+  client.begin_edit(package_name: APP)                     # 読み直して、登録されたことを確かめる
+  left = each.call
+  client.abort_current_edit
+  UI.user_error!("The description on Google Play is still different") if left.any?
+  UI.success("The descriptions on Google Play match store/listing")
+end

@@ -41,6 +41,7 @@ cd app/ios && xcodegen generate && open Pyro.xcodeproj         # Mac と Xcode
 | `ios release` | 署名して App Store Connect に上げる。TestFlight に出る | `ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_P8`、`APPLE_TEAM_ID` |
 | `android release` | 署名した `Pyro.aab` を成果物に残し、Google Play の内部テストに上げる。公開前のアプリでは下書きになるので、Play Console で公開を押す | `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD` |
 | `store images` | `store/` の画像を、App Store と Google Play の掲載情報に登録する | iOS は上の `ASC_*` の3つ。Android は不要 |
+| `store text` | App Store と Google Play の説明を、`store/listing/` の文章に差し替える | `store images` と同じ |
 
 - iOS は、先に Apple Developer の Identifiers に ID を登録し、App Store Connect でアプリを作っておく。API キーの権限は Admin
 - Android のアップロード鍵は、[Google Cloud Shell](https://shell.cloud.google.com) で `bash <(curl -fsSL https://raw.githubusercontent.com/kt3kstudio/pyro/main/app/android/make-key.sh)` を一度だけ動かして作る(スマホのブラウザでもできる)。4つの Secrets まで入る。リポジトリには入れない。なくしたときは、Play Console からアップロード鍵を取り替えられる
@@ -61,6 +62,7 @@ cd app/ios && xcodegen generate && open Pyro.xcodeproj         # Mac と Xcode
 
 - 日本語と英語の画像を、`store/` の中身で丸ごと入れ替える。アプリ本体と審査への提出には触らない
 - App Store では、サブタイトル、説明、キーワード、サポート URL のうち空の項目だけを、`store/listing/` の文章で埋める(説明は Google Play と同じ文)。アプリ名は変えない
+- 登録済みの説明を書き換えるときは、`store/listing/` の `full_description.txt` を直して main に入れ、`store text` を動かす。`確かめるだけ` を付けたまま動かすと、消える行と増える行がログに出る
 - Google Play では、題名や説明が空の項目だけを `store/listing/` の文章で埋める。日本語の欄がなければ作る。ストアで書いた文章は上書きしない
 - 中身は `store/fastlane/Fastfile`。言語を足すときは、`scripts/store.ts` の `TEXT` と `FONT`、Fastfile の `IOS` と `PLAY` に足す
 - **iOS**: App Store Connect に、まだ公開していない編集中の版が要る。最初の版はアプリを作るとできる。英語の欄がなければ画像と一緒に作られ、文章も入る
