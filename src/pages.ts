@@ -156,7 +156,8 @@ const PAGES: (() => string)[] = [
   // 16 浜でかえったひな。割れた殻から顔を出し、ピロを見上げる
   () => sky('#1b1f52', '#5a5a94', '#e0a080', '#2f6a78') + stars(40, 130) + sparks(40, 0, 210) + put(70, 74, 1.2, A.moon) + sea(236, '#2b5a68') + put(300, 262, 1.1, A.lighthouse) + put(150, 262, .8, A.ship()) + [[250, 70], [330, 110]].map(([x, y]) => put(x, y, 2, A.cloud())).join('')
     + flat('M0 300Q110 276 220 292T360 284V420H0Z', '#c9a873') + tex('M0 300Q110 276 220 292T360 284V420H0Z', 'hatch', .25) + ink('M0 298Q110 274 220 290T360 282', 3, '#f4ead0', .8) + shell(38, 396, .7) + shell(330, 402, .5) + glow(120, 1, 252, 322)
-    + flat(oval(252, 391, 54, 7), INK, .35) + sway(put(252, 344, 3.5, O.chick + path('M-13 2L-9 6-5 1-1 6 3 1 7 6 12 1Q12 12 0 13-12 12-13 2Z', C.gold, 1.4) + ink('M-9 9l4 2 4-2 4 2 4-2', 1, '#b8401f'), true), 'bob') + put(322, 388, 2, path('M-10 0L-7-7-3-3 1-9 5-3 9-6Q11 2 0 4-9 4-10 0Z', C.gold, 1.4), false, 14) + pyro(92, 392, 180),
+    + flat(oval(252, 391, 54, 7), INK, .35) + sway(put(252, 344, 3.5, O.hatching, true), 'bob')
+    + flat(oval(314, 383, 19, 3), INK, .32) + put(314, 376, 1.8, O.shellPiece, false, 14) + pyro(92, 392, 180),
 ];
 const cache: string[] = [];
 export function page(n: number): string {

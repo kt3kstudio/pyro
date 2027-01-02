@@ -73,7 +73,7 @@ export const medal = (won: boolean, n?: number) => `<svg viewBox="-40 -40 80 80"
 // 両方消えるときの予告。光だけが残る
 export const NOTHING = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="40" fill="#17131f" stroke="#e9e2ff" stroke-width="4" stroke-dasharray="9 8"/><path d="M0-24L5-5 24 0 5 5 0 24-5 5-24 0-5-5Z" fill="#e9e2ff"/></svg>';
 export function sprite(v: number): string {
-  if (v === L.CHICK) return `<svg viewBox="-20 -23 38 38" aria-hidden="true">${chick}</svg>`;
+  if (v === L.CHICK) return `<svg viewBox="-20 -23 38 38" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${chick}</svg>`;
   const f = L.fam(v);
   return `<svg viewBox="-40 -40 80 80" aria-hidden="true">${STONES[f]}<text y="12.5" text-anchor="middle" style="font-variant-numeric:lining-nums" font-family="'Grenze Gotisch',serif" font-weight="700" font-size="42" fill="${COLOR[f]}">${L.num(v)}</text>${L.tied(v) ? VINES : ''}</svg>`;
 }
