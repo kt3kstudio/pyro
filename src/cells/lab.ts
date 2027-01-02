@@ -12,7 +12,20 @@ import { stageOf } from '../stages.ts';
 import { open, tell } from '../tale.ts';
 
 // 手詰まりに行き着く手順を、でたらめに進めて探す
-function deadEnd({ cells, w, goal, caught, top, feed }: L.Stage): L.Move[] | null {
+function deadEnd({ cells, w, goal, caught, top, feed, brood }: L.Stage): L.Move[] | null {
+  if (brood) {                                             // ひなは自分で食べるので、手の間に「食べる」をはさむ
+    for (let k = 0; k < 4000; k++) {
+      const way: L.Move[] = [];
+      for (let now = cells, fed = 0; ;) {
+        const near = L.bite(now, w, brood[fed]), ms = L.moves(now, w);
+        if (near < 0 && !ms.length) { if (L.count(now) && way.at(-1)![1] !== L.FEED) return way; break; }
+        const m: L.Move = near >= 0 ? [near, L.FEED] : ms[Math.floor(Math.random() * ms.length)];
+        if (near >= 0) fed++;
+        way.push(m); now = L.play(now, ...m, w)!;
+      }
+    }
+    return null;
+  }
   const over = (now: number[]) => feed ? !now.includes(feed[0]) : !L.isClear(now, goal);
   for (let k = 0; k < 4000; k++) {
     const way: L.Move[] = [];
@@ -66,7 +79,7 @@ export function Lab({ el, on, query, subscribe }: Context) {
     if (!way) return note(`第${n}問には、手詰まりがない`);
     open.update(null); shown.update(false);
     if (what === 'map') return visit(n);
-    const done = { enter: 0, now: 0, half: Math.floor(way.length / 2) }[what as string] ?? way.length - 1;
+    const done = { enter: 0, now: 0, half: Math.floor(way.length / 2) }[what as string] ?? way.length - 1 - [...way].reverse().findIndex(m => !stage.brood || m[1] !== L.FEED);
     jump(n, way.slice(0, done), what === 'enter' || what === 'half', what === 'sage');
     if (what === 'win' || what === 'sage' || what === 'take' || what === 'dead') press(n, way[done]);
   });

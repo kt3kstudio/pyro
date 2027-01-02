@@ -9,12 +9,15 @@ export interface Stage {
   feed?: number[];  // 竜の注文。この順に作って食べさせれば、何が残っていてもよい
   top?: number;     // 賢者の解。この盤面から作れる、一番大きい数字。これを1つだけ残せば、形は問わない
   nest?: boolean;   // 試作。goal の元素を1つだけ、卵の真下に残す
+  brood?: number[]; // 試作。ひなのほしがる元素。この順にひなの隣で作ると、ひなが食べる。全部食べさせて、何も残さない
   caught?: number;  // 天球の終わりだけにある、もう1つの結末。この元素を残すと、鳥をつかまえたことになる
   tip?: 'tip1' | 'tip2' | 'tip3' | 'tip4' | 'tip5' | 'tip6' | 'tip7' | 'tip8' | 'choose';     // 添える説明。文は locales にある
 }
 
 export const ROCK = 40;                                    // 動かず、落ちず、合成もできない
 export const EGG = 41;                                     // 試作の卵。落ちはするが、動かせず、合成もできない
+export const CHICK = 42;                                   // 試作のひな。卵と同じく、落ちはするが、動かせない
+export const pet = (v: number) => v === EGG || v === CHICK;
 export const VINE = 64;                                    // 蔦。落ちはするが、合成はできない。隣で合成すると、ほどける
 export const QUICK = 3;                                    // 水銀の族。相手と同じ形になって、足し算になる
 export const tied = (v: number) => v > VINE;
@@ -22,7 +25,7 @@ export const bare = (v: number) => tied(v) ? v - VINE : v;
 export const fam = (v: number) => Math.floor((bare(v) - 1) / 9);
 export const num = (v: number) => (bare(v) - 1) % 9 + 1;
 export const el = (f: number, n: number) => f * 9 + n;
-export const count = (cells: number[]) => cells.reduce((n, v) => n + (v && v !== ROCK && v !== EGG ? 1 : 0), 0);   // 残っている元素の数
+export const count = (cells: number[]) => cells.reduce((n, v) => n + (v && v !== ROCK && !pet(v) ? 1 : 0), 0);   // 残っている元素の数
 
 // 合成結果。0 = 対消滅、-1 = 合成できない（10以上）
 export function merge(a: number, b: number): number {
@@ -78,13 +81,15 @@ export function moves(cells: number[], w: number): Move[] {
 }
 
 // goal: 0 = 全部消す、それ以外 = その元素1つだけ残す、top = 形は問わず、その数字を1つだけ残す
-export type Aim = number | { top: number } | { feed: number[] } | { nest: number; w: number };
+export type Aim = number | { top: number } | { feed: number[]; w?: number } | { nest: number; w: number };
 // 竜の問題では、注文のうち、まだ食べさせていない分が目標になる
-export const aimOf = ({ goal, feed, nest, w }: Stage, fed = 0): Aim => feed ? { feed: feed.slice(fed) } : nest ? { nest: goal, w } : goal;
+export const aimOf = ({ goal, feed, nest, brood, w }: Stage, fed = 0): Aim => brood ? { feed: brood.slice(fed), w } : feed ? { feed: feed.slice(fed) } : nest ? { nest: goal, w } : goal;
+// ひなの隣にある、ほしがっている元素の位置。なければ -1
+export const bite = (cells: number[], w: number, want: number | undefined) => { const c = cells.indexOf(CHICK); return want ? cells.findIndex((v, i) => v === want && adjacent(i, c, w)) : -1; };
 const under = (cells: number[], w: number) => cells[cells.indexOf(EGG) + w] ?? 0;   // 卵の真下
 export function isClear(cells: number[], goal: Aim): boolean {
   if (typeof goal === 'object' && 'nest' in goal) return count(cells) === 1 && under(cells, goal.w) === goal.nest;
-  if (typeof goal === 'object') return 'feed' in goal ? !goal.feed.length : count(cells) === 1 && cells.some(v => free(v) && num(v) === goal.top);
+  if (typeof goal === 'object') return 'feed' in goal ? !goal.feed.length && (!goal.w || !count(cells)) : count(cells) === 1 && cells.some(v => free(v) && num(v) === goal.top);
   return goal ? count(cells) === 1 && cells.includes(goal) : count(cells) === 0;
 }
 
@@ -120,13 +125,15 @@ export function ease(start: number[], w: number): Map<number, number> {
 
 // 今の盤面からクリアまでの手順。なければ null
 export function solve(start: number[], w: number, goal: Aim): Move[] | null {
-  const dead = new Set<string>(), feed = typeof goal === 'object' && 'feed' in goal ? goal.feed : null;
+  const dead = new Set<string>(), chick = typeof goal === 'object' && 'feed' in goal && !!goal.w, feed = typeof goal === 'object' && 'feed' in goal ? goal.feed : null;
   const go = (s: number[], fed: number): Move[] | null => {
-    if (feed ? fed === feed.length : isClear(s, goal)) return [];
+    if (feed ? fed === feed.length && (!chick || !count(s)) : isClear(s, goal)) return [];
+    if (chick && count(s) < feed!.length - fed) return null;
     const key = fed + ':' + s.join();
     if (dead.has(key)) return null;
-    const meals = feed ? s.flatMap((v, i): Move[] => v === feed[fed] ? [[i, FEED]] : []) : [];
-    for (const [i, j] of [...meals, ...moves(s, w)]) {
+    const near = chick ? bite(s, w, feed![fed]) : -1;      // ひなは、隣にあればすぐに食べる
+    const meals: Move[] = chick ? near < 0 ? [] : [[near, FEED]] : feed ? s.flatMap((v, i): Move[] => v === feed[fed] ? [[i, FEED]] : []) : [];
+    for (const [i, j] of chick && meals.length ? meals : [...meals, ...moves(s, w)]) {
       const rest = go(play(s, i, j, w)!, fed + (j === FEED ? 1 : 0));
       if (rest) return [[i, j], ...rest];
     }
@@ -258,6 +265,50 @@ export function nestling(n: number): Stage {
     for (const [goal, p] of ease(cells, w)) if (miss(p) < gap && !(n > 3 && cells.includes(goal))) {
       if (n > 6) { const { flip, deep } = slips(cells, w, goal, rand); if (flip > .25 || deep < .5) continue; }   // 卵が飾りにならず、向きの間違いだけで負けにくいもの
       gap = miss(p); best = { w, cells, goal, nest: true }; }
+  }
+  return best!;
+}
+
+// 試作。ひなに注文を全部食べさせて、盤面を空にする問題。難しさは、人に近い遊び手が解ける割合でそろえる。
+// 遊び手は、明らかに足りなくなる手を避け、残り3個からは読み切る。すぐ食べさせたがる人と、でたらめな人の、よく解けるほうで測る
+export function nursing(n: number): Stage {
+  const rand = rng(n * 7919 + 9001), some = <T>(list: T[]) => list[Math.floor(rand() * list.length)], plan = recipe(n, rand);
+  const size = n <= 3 ? n + 2 : Math.min(8, Math.max(5, plan.n)), w = n < 2 ? 2 : 3, k = n <= 2 ? 1 : size > 7 || size > 6 && n % 2 ? 3 : 2;
+  const want = n <= 3 ? .9 : Math.max(.04, plan.ease * .8), miss = (p: number) => Math.abs(Math.log10((p + .005) / want));
+  type Now = { s: number[]; f: number };
+  let best: Stage | null = null, gap = Infinity, found = 0;
+  for (let t = 0; t < 6000 && !(gap < .12 || found >= 40); t++) {
+    const cells = board(rand, { ...plan, w, h: 3, n: size + 1, rocks: 0, vines: 0, quick: 0 }), at = some(cells.flatMap((v, i) => v ? [i] : []));
+    cells[at] = CHICK;
+    // でたらめに動かし、ひなの隣に来たものを食べさせて、注文にする。ちょうど何も残らなければ使える
+    const brood: number[] = [];
+    for (let s = cells; ;) {
+      const c = s.indexOf(CHICK), near = s.flatMap((v, i) => free(v) && num(v) > 1 && adjacent(i, c, w) ? [i] : []), left = count(s);
+      if (s !== cells && near.length && brood.length < k && (left === 1 || rand() < .5)) { const i = some(near); brood.push(s[i]); s = play(s, i, FEED, w)!; continue; }
+      const ms = moves(s, w);
+      if (!ms.length) { if (left) brood.length = 0; break; }
+      s = play(s, ...some(ms), w)!;
+    }
+    if (brood.length < k || new Set(brood).size < k || cells.includes(brood[0])) continue;
+    const eat = ({ s, f }: Now): Now => { for (let i; (i = bite(s, w, brood[f])) >= 0; f++) s = play(s, i, FEED, w)!; return { s, f }; };
+    const memo = new Map<string, boolean>(), can = ({ s, f }: Now) => { const key = f + String.fromCharCode(...s); let r = memo.get(key); if (r === undefined) memo.set(key, r = !!solve(s, w, { feed: brood.slice(f), w })); return r; };
+    if (!can({ s: cells, f: 0 })) continue;
+    const next = ({ s, f }: Now) => moves(s, w).map(([i, j]) => eat({ s: play(s, i, j, w)!, f })).filter(x => count(x.s) >= k - x.f);
+    const run = (greedy: boolean) => {
+      let x: Now = { s: cells, f: 0 };
+      while (count(x.s) > SIGHT) {
+        let a = next(x);
+        if (greedy) { const g = a.filter(y => y.f > x.f), g2 = g.length ? g : a.filter(y => next(y).some(z => z.f > x.f)); if (g2.length) a = g2; }
+        if (!a.length) return 0;
+        x = some(a);
+      }
+      return +can(x);
+    };
+    let eager = 0, calm = 0;
+    for (let r = 0; r < 50; r++) { eager += run(true); calm += run(false); }
+    found++;
+    const p = Math.max(eager, calm) / 50;
+    if (miss(p) < gap) { gap = miss(p); best = { w, cells, goal: 0, brood }; }
   }
   return best!;
 }

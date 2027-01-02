@@ -51,12 +51,12 @@ async function sceneClear(goal: number, word: 'caught' | 'freed' | 'sated' | 'sa
   const c = word === 'sated' ? '#ff9a4a' : goal ? COLOR[L.fam(goal)] : '#e9e2ff', side = $('circle').clientWidth, fx = $('fx');
   const { w, cells } = game.get()!.stage, h = cells.length / w, size = $('board').clientWidth / w;
   fx.style.setProperty('--c', c);
-  fx.innerHTML = '<div class="wave"></div>'.repeat(3) + '<div class="spark"></div>'.repeat(22) + `<div id="banner">${say(word)}</div>`
+  fx.innerHTML = '<div class="wave"></div>'.repeat(3) + '<div class="spark"></div>'.repeat(22) + `<div id="banner">${game.get()!.stage.brood ? 'おなかいっぱい！' : say(word)}</div>`
     + (top ? `<div id="reach">${medal(sage !== 'open', top)}<span>${say(sage === 'open' ? 'reach' : 'peak', { n: top })}${sage === 'open' && !sages() ? `<small>${say('later')}</small>` : ''}</span></div>` : '');
   for (const e of $('board').querySelectorAll('.well,.way,.rock')) act(e, { opacity: [1, .12] }, 500);
-  const t = word === 'sated' ? null : $('board').querySelector<HTMLElement>('.tile:not(.gone,.egg)');
+  const t = word === 'sated' ? null : $('board').querySelector<HTMLElement>('.tile:not(.gone,.egg)') ?? (game.get()!.stage.brood ? $('board').querySelector<HTMLElement>('.tile.egg') : null);
   const shell = $('board').querySelector<HTMLElement>('.tile.egg');
-  if (shell) {                                             // 試作。卵は、残った元素の上で温まる
+  if (shell && shell !== t) {                                             // 試作。卵は、残った元素の上で温まる
     shell.style.zIndex = '6';
     act(shell, { transform: [shell.style.transform, `translate(${(w - 1) / 2 * size}px,${((h - 1) / 2 - .62) * size}px) scale(1.25)`] }, 700, { easing: 'cubic-bezier(.3,1.4,.5,1)' });
   }

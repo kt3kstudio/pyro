@@ -16,7 +16,8 @@ export interface Game {
   stage: L.Stage;
   board: Board;
   count: number;        // 手数
-  fed: number;          // 竜に食べさせた数
+  fed: number;          // 竜や、ひなに食べさせた数
+  meal: number;         // ひながこれから食べる元素の位置。なければ -1。食べ終わるまで、次の手は待つ
   won: boolean;
   stuck: boolean;
   retry: boolean;       // 「最初から」でやり直したか
@@ -70,10 +71,10 @@ function step(ps: Board, i: number, j: number, w: number): Board {
 
 const eaten = (moves: L.Move[]) => moves.filter(([, j]) => j === L.FEED).length;
 // もう1手も動かせない。竜の注文が盤面にあれば、まだ食べさせられる
-const jammed = (cells: number[], { w, feed }: L.Stage, fed: number) => !L.moves(cells, w).length && !(feed && cells.includes(feed[fed]));
+const jammed = (cells: number[], { w, feed, brood }: L.Stage, fed: number) => !(brood && L.bite(cells, w, brood[fed]) >= 0) && !L.moves(cells, w).length && !(feed && cells.includes(feed[fed]));
 // prev は、1手前の盤面
 function show(stage: L.Stage, board: Board, prev?: number[]) {
-  const cells = values(board), steps = S.moves.length, caught = !!stage.caught && L.isClear(cells, stage.caught);
+  const cells = values(board), steps = S.moves.length - (stage.brood ? eaten(S.moves) : 0), caught = !!stage.caught && L.isClear(cells, stage.caught);
   const fed = eaten(S.moves), before = eaten(S.moves.slice(0, -1));
   const sage = summit(stage), won = caught || L.isClear(cells, L.aimOf(stage, fed)) || !!sage && L.isClear(cells, sage);
   if (stage.top && L.isClear(cells, { top: stage.top })) markSage(S.n);      // お題より先に出してしまっても、覚えておく
@@ -81,13 +82,24 @@ function show(stage: L.Stage, board: Board, prev?: number[]) {
   else if (won) { tries.delete(S.n); markDone(S.n); prepare(S.n + 1); }
   save();
   asking.update(false);
+  const meal = stage.brood && !won ? L.bite(cells, stage.w, stage.brood[fed]) : -1;
+  if (meal >= 0) setTimeout(munch, 480, run, steps + fed);
   const stuck = !won && jammed(cells, stage, fed);
-  game.update({ run, no: S.n, stage, board, count: steps, fed, won, stuck, retry, tries: tries.get(S.n) ?? (used(S.n) ? 1 : 0), done: isDone(S.n) });
+  game.update({ run, no: S.n, stage, board, count: steps, fed, meal, won, stuck, retry, tries: tries.get(S.n) ?? (used(S.n) ? 1 : 0), done: isDone(S.n) });
   if (won || stuck || !prev) { quiet(); lost.update(false); faint.update(false); }   // 手詰まりのときは、陣が割れる
   else if (!lost.get() && foresee(prev, stage, before) && !judge) judge = setTimeout(darken, 2000 + Math.random() * 1500);
   if (caught) tell('');
   else if (won) tell(say('cleared', { n: steps }));
   else if (stuck) tell(say('stuck'));
+}
+
+// ひなが、隣に来たほしい元素を食べる。合成が見えてから、ひと呼吸おいて
+function munch(of: number, at: number) {
+  const g = game.get()!;
+  if (of !== run || at !== S.moves.length || screen.get() !== 'play') return;
+  if (showing.get()) { setTimeout(munch, 200, of, at); return; }
+  advance(g.meal, L.FEED, g.fed + 1 < g.stage.brood!.length ? 'おいしい！　次は' + label(g.stage.brood![g.fed + 1]) + 'がほしい。' : 'おなかいっぱい。あとは、何も残さないように。');
+  play('chomp');
 }
 
 // S.n の問題を始める。keep なら保存した手順の続きから
@@ -106,7 +118,7 @@ export function load(keep = false) {
   quiet(); lost.update(false); faint.update(false);
   run++; retry = !keep;
   if (!keep) again();
-  tell(stage.nest ? '最後に残る1つを、卵の真下に置こう。卵は動かせないが、下が空くと落ちる。' : stage.tip ? say(stage.tip) : '');   // 卵は試作なので、日本語だけ
+  tell(stage.brood ? 'ほしがる元素を、ひなの隣に作ろう。順番に全部食べさせて、最後は何も残さない。' : stage.nest ? '最後に残る1つを、卵の真下に置こう。卵は動かせないが、下が空くと落ちる。' : stage.tip ? say(stage.tip) : '');   // 卵は試作なので、日本語だけ
   show(stage, board, prev);
 }
 
@@ -119,7 +131,7 @@ export function merge(i: number, j: number) {
   advance(i, j, r ? say('made', { x: label(r) }) : say('gone'));
 }
 // 竜の、いまの注文
-export const order = () => { const g = game.get()!; return g.won ? undefined : g.stage.feed?.[g.fed]; };
+export const order = () => { const g = game.get()!; return g.won ? undefined : (g.stage.brood ?? g.stage.feed)?.[g.fed]; };
 export const feed = (i: number) => advance(i, L.FEED, say('ate', { x: label(game.get()!.board[i]!.v) }));
 export const called = new Signal(0);                              // 竜が押された
 function advance(i: number, j: number, text: string) {
@@ -129,7 +141,7 @@ function advance(i: number, j: number, text: string) {
   show(stage, step(board, i, j, stage.w), values(board));
   if (!game.get()!.won) return;
   const caught = !!S.caught && !S.moves.length;            // つかまえたときだけ、手順が空に戻っている
-  const left = values(game.get()!.board), goal = stage.feed ? 0 : left.find(v => v && v !== L.ROCK && v !== L.EGG) ?? 0;
+  const left = values(game.get()!.board), goal = stage.feed ? 0 : left.find(v => v && v !== L.ROCK && !L.pet(v)) ?? 0;
   cleared.update({ no: S.n, goal, opens: opens && !caught, caught, top, sage: !top ? undefined : L.isClear(left, { top }) ? 'won' : isSage(S.n) ? 'had' : 'open' });
 }
 
@@ -137,8 +149,8 @@ function advance(i: number, j: number, text: string) {
 export const HINTS = 3;
 export const lights = () => HINTS - used(S.n);
 export function hint() {
-  const { stage, board, fed, won } = game.get()!, { w } = stage, step = used(S.n) + 1;
-  if (won || step > HINTS) return;
+  const { stage, board, fed, won, meal: pending } = game.get()!, { w } = stage, step = used(S.n) + 1;
+  if (won || pending >= 0 || step > HINTS) return;
   const path = L.solve(values(board), w, !isSage(S.n) && summit(stage) || L.aimOf(stage, fed));   // 解き直しのときは、賢者の解へ導く
   if (!path) { hinted.update([]); return tell(say('dead'), true); }        // 行き止まりを教えるだけなら、回数は減らない
   if (path[0][1] === L.FEED) { hinted.update([path[0][0]]); return tell(say('tip8'), true); }   // もう注文の品がある
@@ -153,4 +165,4 @@ export function hint() {
   else tell(say('h3', { x, d: say(j === i - 1 ? 'left' : j === i + 1 ? 'right' : j < i ? 'up' : 'down') }), true);
 }
 export const refuse = (why: 'noPair' | 'over' | 'tip5' | 'tip6' | 'tip8') => tell(say(why));
-export const unmoved = () => tell('卵は動かせない。下の元素を減らすと落ちる。');
+export const unmoved = () => tell(game.get()!.stage.brood ? 'ひなは動かせない。下の元素が減ると落ちる。' : '卵は動かせない。下の元素を減らすと落ちる。');

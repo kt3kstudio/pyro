@@ -34,13 +34,19 @@ export function Goal({ el, on, query, subscribe }: Context) {
       act(query('#dragon svg')!, [{ transform: 'none' }, { transform: 'rotate(-4deg) scale(1.06)', offset: .25 }, { transform: 'rotate(5deg) scale(1.1,.96)', offset: .5 }, { transform: 'none' }], 480, { fill: 'none' });
     }, 400);
   });
+  subscribe(game, g => { if (g?.stage.brood && g.run === run) mark(g.fed); });
   subscribe(game, g => {
     if (!g || g.run === run) return;
     run = g.run;
-    const { goal, caught, top, feed } = g.stage;
+    const { goal, caught, top, feed, brood } = g.stage;
     clearTimeout(late); fed = g.fed;
     el.classList.toggle('feast', !!feed);
     if (feed) { el.classList.remove('fork'); el.innerHTML = lair(feed); mark(fed); return; }
+    if (brood) {
+      el.classList.remove('fork');
+      el.innerHTML = `<div id="orders" class="brood"><small>ひなのごはん</small><p>${brood.map(v => `<span role="img" aria-label="${label(v)}">${sprite(v)}</span>`).join('')}</p></div><div>${say('goal')}<b>順に食べさせて、<br>何も残さない</b></div>`;
+      return mark(fed);
+    }
     el.classList.toggle('fork', !!caught);
     el.innerHTML = caught
       ? `<div>${sprite(caught)}<b>${say('take')}</b>${say('only', { x: label(caught) })}</div><div>${EGG}<b>${say('free')}</b>${say('none')}</div>`

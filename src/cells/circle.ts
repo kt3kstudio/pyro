@@ -45,7 +45,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
   const pos = (i: number) => `translate(${i % w * size}px,${Math.floor(i / w) * size}px)`;
 
   function layout() {
-    const side = Math.min(el.parentElement!.clientWidth, Math.max(270, innerHeight - (game.get()!.stage.feed ? 330 : game.get()!.stage.top && game.get()!.done ? 316 : 280)));   // 操作ボタンまで1画面に収める
+    const side = Math.min(el.parentElement!.clientWidth, Math.max(270, innerHeight - (game.get()!.stage.feed ? 330 : game.get()!.stage.brood ? 320 : game.get()!.stage.top && game.get()!.done ? 316 : 280)));   // 操作ボタンまで1画面に収める
     size = Math.floor(side * (w > 3 ? .21 : Math.max(w, h) > 2 ? .3 : .34));
     el.style.cssText = `width:${side}px;height:${side}px`;
     board.style.cssText = `width:${w * size}px;height:${h * size}px;--s:${size}px`;
@@ -95,6 +95,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
       board.append(e);
     }
   }
+  let eating = -1;                                         // 次に描くとき、ひなに食べられている元素の位置
   const can = (v: number) => v > 0 && v < L.ROCK;
   // できる元素。0 = 消える、-1 = 合成できない
   function outcome(i: number, j: number) {
@@ -111,7 +112,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
       let e = els.get(p.id);
       if (!e) {
         e = document.createElement('button');
-        e.className = 'tile' + (p.born === undefined ? '' : ' born') + (p.v === L.EGG ? ' egg' : '');
+        e.className = 'tile' + (p.born === undefined ? '' : ' born') + (L.pet(p.v) ? ' egg' : '');
         e.innerHTML = sprite(p.v);
         e.dataset.v = p.v + '';
         name(e, p.v);
@@ -131,9 +132,20 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
       e.classList.remove('hint');
       e.classList.toggle('want', p.v === order());         // 竜の注文どおりの元素
     });
+    const chick = game.get()!.stage.brood && board.querySelector<HTMLElement>('.tile.egg'), want = order();
+    if (chick && chick.dataset.want !== String(want)) {     // ほしがっているものを、頭の横に出す
+      chick.dataset.want = String(want);
+      chick.querySelector('.wish')?.remove();
+      if (want) chick.insertAdjacentHTML('beforeend', `<i class="wish">${sprite(want)}</i>`);
+    }
     for (const [id, e] of els) if (!live.has(id)) {
+      if (chick && +e.dataset.i! === eating) {               // 食べられた元素は、ひなへ吸いこまれる
+        e.style.zIndex = '5'; e.style.transitionDelay = '0s,.1s'; e.style.transform = `${chick.style.transform} scale(.3)`;
+        chick.firstElementChild!.animate([{ transform: 'none' }, { transform: 'translateY(-14%) scale(1.15,1.2)', offset: .35 }, { transform: 'scale(1.2,.85)', offset: .65 }, { transform: 'none' }], 460);
+      }
       els.delete(id); e.classList.add('gone'); e.disabled = true; setTimeout(() => e.remove(), 300);
     }
+    eating = game.get()!.meal;
     if (fell) play('fall');
     foresee(sel);
   }
@@ -146,10 +158,11 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
   }
 
   function tryMerge(i: number, j: number) {
-    const { board: ps, won } = game.get()!, a = ps[i]!, b = ps[j];
+    const g = game.get()!, { board: ps, won } = g, a = ps[i]!, b = ps[j];
     if (won || showing.get()) return;
     sel = -1;
-    if (a.v === L.EGG || b?.v === L.EGG) { draw(); refuse(a.v === L.EGG ? i : j, 'noPair'); return unmoved(); }
+    if (g.meal >= 0) return draw();                         // ひなが食べている間は待つ
+    if (L.pet(a.v) || b && L.pet(b.v)) { draw(); refuse(L.pet(a.v) ? i : j, 'noPair'); return unmoved(); }
     if (j < 0 || !b || !L.adjacent(i, j, w)) { draw(); return refuse(i, 'noPair'); }
     if (b.v === L.ROCK) { draw(); return refuse(i, 'tip5'); }
     if (L.tied(a.v) || L.tied(b.v)) { draw(); return refuse(L.tied(a.v) ? i : j, 'tip6'); }
@@ -201,7 +214,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
     if (drag) return;
     const t = tileAt(e);
     swiped = false;
-    if (!t || game.get()!.won || showing.get()) return;
+    if (!t || game.get()!.won || game.get()!.meal >= 0 || showing.get()) return;
     drag = { i: +t.dataset.i!, x: e.clientX, y: e.clientY, id: e.pointerId, e: t, to: null, meal: false };
     if (sel < 0) foresee(drag.i);                          // 選んだ元素があるときは、2回目のタップかもしれないので待つ
   });
@@ -247,10 +260,10 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
   on('click', e => {
     const t = tileAt(e);
     if (swiped) { swiped = false; return; }
-    if (!t || game.get()!.won) return;
+    if (!t || game.get()!.won || game.get()!.meal >= 0) return;
     const i = +t.dataset.i!;
     if (sel < 0 && L.tied(+t.dataset.v!)) return refuse(i, 'tip6');
-    if (sel < 0 && +t.dataset.v! === L.EGG) { refuse(i, 'noPair'); return unmoved(); }
+    if (sel < 0 && L.pet(+t.dataset.v!)) { refuse(i, 'noPair'); return unmoved(); }
     if (sel >= 0 && sel !== i && L.adjacent(sel, i, w)) return tryMerge(sel, i);
     sel = sel === i ? -1 : i; draw();
     if (sel < 0) play('drop'); else play('pick', game.get()!.board[i]!.v);
@@ -276,7 +289,7 @@ export function Circle({ el, on, onUnmount, query, subscribe }: Context) {
       layout();
       scrollTo(0, 0);
     } else draw();
-    const { feed } = g.stage, all = feed ? feed.length : L.count(g.stage.cells), left = feed ? all - g.fed : L.count(values(g.board)), end = g.stage.goal ? 1 : 0;
+    const feed = g.stage.feed, all = feed ? feed.length : L.count(g.stage.cells), left = feed ? all - g.fed : L.count(values(g.board)), end = g.stage.goal ? 1 : 0;
     done.style.strokeDashoffset = String(100 - 100 * (all - left) / (all - end));
     done.style.opacity = left < all ? '1' : '0';
     el.classList.toggle('clear', g.won);

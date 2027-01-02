@@ -76,13 +76,13 @@ export async function ignite(n: number, live: () => boolean) {
 
 // 3. 陣の輪、線と穴、お題、元素、操作ボタンの順に組み上がる
 export async function assemble() {
-  const { stage, board } = game.get()!, { goal, w, caught, feed } = stage, h = stage.cells.length / w;
+  const { stage, board } = game.get()!, { goal, w, caught, feed, brood } = stage, h = stage.cells.length / w;
   const circle = $('circle'), fx = $('fx'), title = $('title'), iris = $('iris'), box = $('board'), side = circle.clientWidth, size = box.clientWidth / w;
   const c = goal ? COLOR[L.fam(goal)] : '#e9e2ff', mid = circle.getBoundingClientRect(), cx = mid.x + mid.width / 2, cy = mid.y + mid.height / 2;
   const live = begin();
   pace(BUILD);
   fx.style.setProperty('--c', c);
-  fx.innerHTML = '<i class="arm"></i><i class="arm"></i>' + '<div class="wave"></div>'.repeat(3) + `<div id="banner" class="small">${caught ? say('choose') : feed ? say('feast') : goal ? say('only', { x: label(goal) }) : say('none')}</div>`;
+  fx.innerHTML = '<i class="arm"></i><i class="arm"></i>' + '<div class="wave"></div>'.repeat(3) + `<div id="banner" class="small">${brood ? 'ひなのごはん' : caught ? say('choose') : feed ? say('feast') : goal ? say('only', { x: label(goal) }) : say('none')}</div>`;
 
   // 紋章が陣の位置へ動いて、輪に変わる
   iris.hidden = false;
