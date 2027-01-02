@@ -62,7 +62,6 @@ export const words: Words = {
   gone: "Wzajemnie się zniosły.",
   cleared: "Ukończone! Ruchy: {n}",
   stuck: "Nie ma już czego łączyć. Zacznij od nowa.",
-  dead: "Ta droga prowadzi donikąd. Zacznij od nowa.",
   pass: "Możesz iść dalej. Zawsze możesz tu wrócić.",
   go: "Idź dalej",
   behind: "Zostały za tobą trzy zagadki. Rozwiąż jedną z nich.",

@@ -62,7 +62,6 @@ export const words: Words = {
   gone: "Ze hebben elkaar opgeheven.",
   cleared: "Opgelost! Zetten: {n}",
   stuck: "Er valt niets meer te versmelten. Begin opnieuw.",
-  dead: "Deze weg loopt dood. Begin opnieuw.",
   pass: "Ga gerust verder. Je kunt altijd terugkomen.",
   go: "Ga verder",
   behind: "Je hebt er drie achtergelaten. Los er eerst een op.",

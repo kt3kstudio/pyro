@@ -1,7 +1,7 @@
 // 問題の画面のうち、陣のまわりの部品
 import type { Context } from '@kt3k/cell';
 import { label, medal, sprite } from '../elements.ts';
-import { asking, called, faint, game, message, spoken } from '../game.ts';
+import { asking, called, game, message, spoken } from '../game.ts';
 import { say } from '../i18n.ts';
 import { egg } from '../lore.ts';
 import * as L from '../logic.ts';
@@ -60,7 +60,6 @@ export function Goal({ el, on, query, subscribe }: Context) {
     const star = el.querySelector('#summit .medal:not(.won)');
     if (star && g && isSage(g.no)) star.outerHTML = medal(true, g.stage.top);
   });
-  subscribe(faint, v => { el.classList.toggle('faint', v); });
 }
 
 export function Message({ el, subscribe }: Context) {

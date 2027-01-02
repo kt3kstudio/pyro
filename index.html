@@ -126,7 +126,6 @@ button:disabled{color:#85808a;cursor:default}
 #goal svg{width:62px;height:62px;flex:none;position:relative;z-index:6}
 #summit{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:7px;margin:0;font-size:12.500px;line-height:1.25;transition:opacity 1.8s,filter 1.8s}
 #goal #summit svg{width:32px;height:32px}#goal #summit b{display:inline;font-size:13px;color:var(--lit)}
-#goal.faint #summit{opacity:.38;filter:grayscale(1)}
 #goal b{display:block;font-size:18px;font-weight:800}
 #goal.fork{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:10px;font-size:13px}
 #goal.fork>div{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-content:center;line-height:1.3;text-wrap:balance;word-break:auto-phrase}
@@ -230,7 +229,8 @@ button:disabled{color:#85808a;cursor:default}
 #scene .stage{position:absolute;inset:0;width:100%;height:100%}
 #scene::after{content:"";position:absolute;inset:0;background:linear-gradient(#1c1a2200,#1c1a2210 70%)}
 #scene .hero{position:absolute;left:calc(50% - 42px);bottom:3px;width:52px;height:65px;transform-origin:50% 96%;z-index:1}
-#tools:has(.here) #scene{opacity:.3}
+#tools:has(.here) #scene:not(.weary),#tools:has(.here) #scene.weary>:not(.hero){opacity:.3}
+@media(min-width:361px){#scene .hero{transition:left .5s}#tools:has(.here) #scene.weary .hero{left:calc(50% - 82px)}}
 #scene .idle,#heaven .idle{animation:nod 5.6s ease-in-out infinite}
 #scene .bob,#heaven .bob{animation:rock 3.4s ease-in-out infinite alternate}
 #heaven .drift{animation:roam 9s ease-in-out infinite alternate}
@@ -238,6 +238,16 @@ button:disabled{color:#85808a;cursor:default}
 #heaven .turn{animation:sway 8s ease-in-out infinite alternate}
 #scene.joy .stage .idle,#scene.joy .stage .bob{animation:jump .42s ease-out infinite alternate;animation-delay:0s!important}
 #scene.joy .hero{animation:jump .36s ease-out infinite alternate}
+/* 座りこむ。腰を落として足を投げ出し、片手を帽子にやってうつむく */
+.hero .sigh{opacity:0}
+#scene .leg,#scene .rim,#scene .pose,#scene .gaze,#scene .bottle,#scene .droop{transition:transform .9s ease-in-out}
+#scene .arm,#scene .smile,#scene .sigh{transition:opacity .25s .7s}
+#scene .leg{transform-origin:0 -11px}#scene .droop{transform-origin:-8px -63px}
+#scene.weary .leg{transform:translate(12px,7px) rotate(-82deg)}#scene.weary .l0{transform:translate(17px,5px) rotate(-74deg)}
+#scene.weary .rim,#scene.weary .pose{transform:translateY(9px)}
+#scene.weary .gaze{transform:translate(-.5px,1.8px)}#scene.weary .bottle{transform:translateX(14px)}#scene.weary .droop{transform:rotate(-16deg)}
+#scene.weary .body{animation-duration:4.2s}
+#scene.weary .arm,#scene.weary .smile{opacity:0}#scene.weary .sigh{opacity:1}
 #scene.sad .hero{transform:rotate(-9deg) translateY(3px);filter:grayscale(.7) brightness(.7);transition:.3s}
 @keyframes rock{from{transform:translateY(2px) rotate(-2deg)}to{transform:translateY(-2px) rotate(2deg)}}
 #scene .truce{position:absolute;left:58%;bottom:34%;width:34px;height:41px;transform-origin:10% 100%;transform:rotate(70deg) scale(0);transition:transform .16s}
@@ -261,10 +271,6 @@ button:disabled{color:#85808a;cursor:default}
 #circle.rest #ring{opacity:.5;rotate:-30deg}
 /* もう解けないとき。金の陣から火の気が引く */
 #circle #ring,#circle .tile>svg,#circle::before{transition:filter 1.8s,opacity .25s,rotate .5s cubic-bezier(.2,.8,.3,1)}
-#circle.lost:not(.dead,.clear) #ring{filter:grayscale(.85) brightness(.55)}
-#circle.lost:not(.dead,.clear)::before{filter:brightness(.6)}
-#circle.lost:not(.dead,.clear) .tile>svg{filter:saturate(.55) brightness(.78)}
-#circle.lost:not(.dead,.clear) .way{opacity:.5;transition:opacity 1.8s}
 .vine.torn{animation:torn .46s ease-in forwards;transform-box:fill-box;transform-origin:center}
 @keyframes torn{30%{transform:scale(1.18) rotate(-6deg)}to{transform:scale(1.35) translateY(34%) rotate(14deg);opacity:0}}
 #circle.dead .rock,#circle.rest .rock{filter:brightness(.6)}

@@ -2,7 +2,7 @@
 import { Signal, type Context } from '@kt3k/cell';
 import { speed, showing } from '../act.ts';
 import { DEBUG, summon } from '../debug.ts';
-import { game } from '../game.ts';
+import { game, lost } from '../game.ts';
 import * as L from '../logic.ts';
 import { jump, visit } from '../nav.ts';
 import { PROLOGUE, read } from '../plot.ts';
@@ -48,7 +48,7 @@ function press(n: number, [i, j]: L.Move) {
 }
 
 const STAGE = { enter: '入場演出から', now: 'すぐ始める', half: '途中から再開', last: 'あと1手', win: 'クリアする', take: '鳥をつかまえる（60）', sage: '賢者の解を出す（31〜）', near: '手詰まりの1手前', dead: '手詰まりにする', map: '地図のこの番号へ' };
-const PLACE = { title: 'タイトル（ロゴから）', prologue: '始まりの物語', tale: '物語の全頁', helper: '師匠を呼ぶ' };
+const PLACE = { title: 'タイトル（ロゴから）', prologue: '始まりの物語', tale: '物語の全頁', helper: '師匠を呼ぶ', sit: 'ピロを座らせる' };
 const RATE = { '.25': '1/4', '1': 'ふつう', '4': '4倍' };
 const buttons = (o: Record<string, string>, kind: string) => Object.entries(o).map(([k, t]) => `<button data-${kind}="${k}">${t}</button>`).join('');
 
@@ -86,9 +86,9 @@ export function Lab({ el, on, query, subscribe }: Context) {
   on('click', '[data-place]', e => {
     const what = (e.target as HTMLElement).dataset.place as keyof typeof PLACE;
     if (what === 'title') { location.href = location.pathname + '?debug&at=title'; return; }
-    if (what === 'helper') {
+    if (what === 'helper' || what === 'sit') {
       if (location.hash !== '#play' || showing.get() || game.get()?.won || game.get()?.stuck) return note('問題を解いている途中で使う');
-      summon.update(summon.get() + 1);
+      if (what === 'sit') lost.update(true); else summon.update(summon.get() + 1);
     } else if (showing.get()) return note('演出が終わってから使う');
     else tell(what === 'tale' ? read(0) : PROLOGUE, { cue: false });
     shown.update(false);

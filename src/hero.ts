@@ -34,26 +34,27 @@ export function apprentice(old = false): string {
   const lamp = glow(22, 1, 27, -11) + ink('M22-23Q27-27 27-20', 1.5) + path('M20-16L27-22 34-16Z', 'url(#leaf-gold)', 1.3) + path('M21-16H33V-4H21Z', '#ffe9a8', 1.4)
     + path('M27-6Q22-9 27-14 32-9 27-6Z', '#f0782c', .8) + path('M19-5H35V-2H19Z', 'url(#leaf-gold)', 1.2);
   return `<svg viewBox="-40 -96 80 100" aria-hidden="true">
-<path d="${old ? COWL + ROBE : PACK + CLOAK}${FACE}${HAT}" fill="#ffe9ba" stroke="#ffe9ba" stroke-width="5"/>
+<path class="rim" d="${old ? COWL + ROBE : PACK + CLOAK}${FACE}${HAT}" fill="#ffe9ba" stroke="#ffe9ba" stroke-width="5"/>
 ${boot(-7, 0)}${boot(5, 1)}
-<g class="body">
+<g class="pose"><g class="body">
 ${old ? robe : pack + cloak}
-${path('M7-32Q18-31 21-24L16-18Q10-19 5-24', coat, 1.6)}${ink('M14-21L18-26', 2, stitch)}
-${path(oval(20, -22, 3.4, 3.2), '#ffcca0', 1.4)}
-${old ? lamp + cowl : flask}
+<g class="arm">${path('M7-32Q18-31 21-24L16-18Q10-19 5-24', coat, 1.6)}${ink('M14-21L18-26', 2, stitch)}
+${path(oval(20, -22, 3.4, 3.2), '#ffcca0', 1.4)}</g>
+${old ? lamp + cowl : `<g class="bottle">${flask}</g>`}
 ${old ? '' : path('M-5-35Q-15-37-23-29L-20-34-31-36Q-21-42-6-40Z', gold, 1.4)}
 ${path('M-11-39Q2-34 13-39L12-32Q1-28-11-33Z', trim, 1.5)}${path(oval(-6, -34, 3.1), '#42c3a1', 1.1)}
 ${path(FACE, old ? '#dfad86' : '#ffd1a1', 1.8)}${flat('M-9-52L15-53V-47Q4-51-7-44Z', '#c1694a', .55)}
 ${path('M-13-54Q-17-46-13-38L-10-41-8-37Q-4-42-4-47L1-45 4-51 8-49 11-54Z', hair, 1.4)}${ink('M-10-50L-11-45M-7-49L-7-47', 1, stitch)}
 ${flat(oval(.1, -41.7, 3, 1.8) + oval(14, -41, 1.5, 1.3), '#ef8768', .82)}
-<g class="look">${eyes(4)}${eyes(12)}</g>${old ? beard : ink('M6-40Q8-37 10.5-40', 1.35)}
-<g class="plume"><path d="${FEATHER}" fill="#ffe9ba" stroke="#ffe9ba" stroke-width="5"/>${glow(16, .85, -18, -77)}${path(FEATHER, old ? '#998678' : 'url(#feather)', 1.5)}
-${ink('M-10-63Q-13-74-23-86M-14-72L-20-74M-16-77L-15-80', 1.4, old ? '#c0b09a' : '#fff3a0')}</g>
+<g class="gaze"><g class="look">${eyes(4)}${eyes(12)}</g></g>${old ? beard : `<g class="smile">${ink('M6-40Q8-37 10.5-40', 1.35)}</g>`}
+<g class="droop"><g class="plume"><path d="${FEATHER}" fill="#ffe9ba" stroke="#ffe9ba" stroke-width="5"/>${glow(16, .85, -18, -77)}${path(FEATHER, old ? '#998678' : 'url(#feather)', 1.5)}
+${ink('M-10-63Q-13-74-23-86M-14-72L-20-74M-16-77L-15-80', 1.4, old ? '#c0b09a' : '#fff3a0')}</g></g>
 ${path(HAT, hat, 1.9)}${flat('M22-81Q8-86 6-77L4-63 15-63 11-78Q11-85 22-81M-25-53Q2-60 27-55Q9-50-25-53', '#551536', .48)}
 ${ink('M-6-71Q-2-83 7-85M-21-56Q-11-61-2-59', 1.5, stitch)}
 ${path('M-13-62Q1-58 16-63L14-69Q2-64-11-68Z', gold, 1.4)}
 ${path('M-7-64L-2-70 3-63-2-57Z', '#ffdc75', 1.3)}${path(oval(-2, -63.6, 2.4, 3.1), '#138477', 1)}${flat(oval(-2.7, -65, .9), '#fff')}
-</g></svg>`;
+${old ? '' : `<g class="sigh">${ink('M6.5-37.5Q8.500-39.500 10.500-37.800', 1.35)}${path('M6-32Q16-28 21-36L26-48 20-51 15-41Q12-36 7-37Z', coat, 1.6)}${ink('M19-48L25-45', 2, stitch)}${path(oval(23.5, -53, 3.6, 3.4), '#ffcca0', 1.4)}</g>`}
+</g></g></svg>`;
 }
 export const figure = apprentice();
 

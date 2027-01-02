@@ -88,7 +88,6 @@ export const SOUNDS = {
   untie: ({ noise, pluck }) => { run(4, k => noise(.2 + k * .06, 1500 + k % 2 * 900, .06, .2, { q: 1.6, attack: .001 })); pluck(.44, note(12), .14, .5); },   // 蔦がちぎれる
 
   // 手詰まりと、やり直し
-  dim: ({ noise, pluck }) => { noise(0, 1300, .9, .16, { type: 'lowpass', to: 160, attack: .05 }); [3, 0, -5].forEach((n, k) => pluck(.08 + k * .2, note(n - 12), .2, 1)); },   // 陣の火が陰る
   crack: ({ noise, thud, bell }) => { run(5, k => noise(k * .05 + k % 2 * .02, 2400 - k * 300, .07, .3, { q: 1.5, attack: .001 })); thud(0, 70, .5, .4); bell(.22, note(-19), .24, 2); },
   ask: ({ pluck }) => { pluck(0, note(0), .2); pluck(.13, note(-5), .2, .9); },
   relight: ({ noise, pluck }) => { noise(0, 300, .5, .2, { to: 1700, attack: .15 }); [0, 7, 12].forEach((n, k) => pluck(.06 + k * .07, note(n), .2, .5)); },
